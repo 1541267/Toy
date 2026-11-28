@@ -185,6 +185,7 @@ public class _4_Queue {
 
     private void relocation() {
       System.arraycopy(queue, front, queue, 0, size);
+      Arrays.fill(queue, Math.max(size, front), rear, null);
       front = 0;
       rear = size;
     }
