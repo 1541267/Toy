@@ -56,6 +56,7 @@ import java.util.NoSuchElementException;
       -> 재할당 없이 필요한 만큼 동적 확장 가능, 대신 노드당 포인터 메모리 오버헤드 + 캐시 미스 가능성
 */
 
+@SuppressWarnings("unchecked")
 public class _4_Queue {
 
   // 고정 크기 배열을 사용한 선형 큐 단순 구현
@@ -88,7 +89,6 @@ public class _4_Queue {
       size++;
     }
 
-    @SuppressWarnings("unchecked")
     public E dequeue() {
       checkQueueSize();
       E value = (E) queue[front];
@@ -100,7 +100,6 @@ public class _4_Queue {
       return value;
     }
 
-    @SuppressWarnings("unchecked")
     public E peek() {
       checkQueueSize();
       return (E) queue[front];
@@ -142,33 +141,34 @@ public class _4_Queue {
       this.queue = new Object[capacity];
     }
 
+    public int size() {return size;}
+
+    public boolean isEmpty() {return size == 0;}
+
+    public boolean isFull() {return size == capacity;}
+
     public void enqueue(E e) {
       doRelocationOrResizingIfNeeded();
 
-      queue[rear] = e;
-      rear++;
+      queue[rear++] = e;
       size++;
     }
 
-    @SuppressWarnings("unchecked")
     public E dequeue() {
-      checkQueueSize();
+      if (isEmpty()) {throw new NoSuchElementException("빈 queue");}
+
       E value = (E) queue[front];
-      queue[front] = null;
 
+      queue[front++] = null;
       size--;
-      front++;
-
       return value;
     }
 
-    @SuppressWarnings("unchecked")
     public E peek() {
-      checkQueueSize();
+      if (isEmpty()) {throw new NoSuchElementException("빈 queue");}
       return (E) queue[front];
     }
 
-    public boolean isFull() {return size == capacity;}
 
     private void doRelocationOrResizingIfNeeded() {
       if ((rear == capacity && front > 0)) {
@@ -188,10 +188,6 @@ public class _4_Queue {
       Arrays.fill(queue, Math.max(size, front), rear, null);
       front = 0;
       rear = size;
-    }
-
-    private void checkQueueSize() {
-      if (size == 0) {throw new NoSuchElementException("Empty Queue");}
     }
   }
 
@@ -214,63 +210,52 @@ public class _4_Queue {
       this.queue = new Object[capacity];
     }
 
-    public void enqueue(E e) {
-      doResizingIfNeeded();
-
-      queue[rear] = e;
-
-      rear++;
-      size++;
-
-      if (rear == capacity) {rear = rotateIndex(rear);}
-    }
-
-    @SuppressWarnings("unchecked")
-    public E dequeue() {
-      checkQueueSize();
-      E value = (E) queue[front];
-      queue[front] = null;
-
-      size--;
-      front++;
-
-      if (front == capacity) {front = rotateIndex(front);}
-
-      return value;
-    }
-
-    @SuppressWarnings("unchecked")
-    public E peek() {
-      checkQueueSize();
-      return (E) queue[front];
-    }
-
     public boolean isFull() {return size == capacity;}
+
+    public boolean isEmpty() {return size == 0;}
 
     public int size() {return size;}
 
-    public int getCapacity() {return capacity;}
+    public void enqueue(E e) {
+      doResizingIfNeeded();
+
+      queue[rear++] = e;
+      size++;
+      if (rear == capacity) {rear = rotateIndex(rear);}
+    }
+
+    public E dequeue() {
+      if (isEmpty()) {throw new NoSuchElementException("빈 큐");}
+      E value = (E) queue[front];
+      queue[front++] = null;
+      size--;
+
+      if (front == capacity) {front = rotateIndex(front);}
+      return value;
+    }
+
+    public E peek() {
+      if (isEmpty()) {throw new NoSuchElementException("빈 큐");}
+      return (E) queue[front];
+    }
 
     private int rotateIndex(int value) {return value % capacity;}
 
     private void doResizingIfNeeded() {
       if (isFull()) {
-        int prevCapacity = capacity;
+        int newCapacity = Math.multiplyExact(capacity, 2);
         capacity *= 2;
-        Object[] newQueue = new Object[capacity];
+        Object[] newQueue = new Object[newCapacity];
 
         for (int i = 0; i < size; i++) {
-          newQueue[i] = queue[(front + i) % prevCapacity];
+          newQueue[i] = queue[(front + i) % capacity];
         }
 
         queue = newQueue;
+        capacity = newCapacity;
         front = 0;
         rear = size;
       }
-    }
-
-    private void checkQueueSize() {
-      if (size == 0) {throw new NoSuchElementException("Empty Queue");}
     }
   }
 
