@@ -1,6 +1,6 @@
 package Study.DataStructure.Practice.TestCodes;
 
-public class _5_2_DynamicArrayBasedLineaerQueueTestQueue {
+public class _5_2_DynamicArrayBasedLinearQueueTestCode {
 
   public static void main(String[] args) {
     System.out.println("""

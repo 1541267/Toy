@@ -100,13 +100,11 @@ public class _6_Heap {
       buildHeap(arr);
     }
 
-    public int getSize() {return arr.size();}
-
     public void buildHeap(ArrayList<E> newArr) {
       this.arr = newArr == null ?
           new ArrayList<>() : new ArrayList<>(newArr);
 
-      for (int i = (getSize() / 2) - 1; i >= 0; i--) {
+      for (int i = (this.arr.size() / 2) - 1; i >= 0; i--) {
         siftDown(i);
       }
     }
@@ -117,7 +115,7 @@ public class _6_Heap {
 
       arr.add(e);
 
-      siftUp(getSize() - 1);
+      siftUp(this.arr.size() - 1);
     }
 
     public void remove() {
@@ -128,7 +126,7 @@ public class _6_Heap {
         return;
       }
 
-      int lastIdx = getSize() - 1;
+      int lastIdx = this.arr.size() - 1;
 
       arr.set(0, arr.get(lastIdx));
       arr.removeLast();
@@ -139,7 +137,7 @@ public class _6_Heap {
     public void remove(int i) {
       checkAndThrowAlert(Operation.REMOVE_IDX, null, i);
 
-      int lastIdx = getSize() - 1;
+      int lastIdx = this.arr.size() - 1;
 
       if (i == lastIdx) {
         arr.removeLast();
@@ -220,7 +218,7 @@ public class _6_Heap {
     // heapify (sift down), siftUp의 반대진행
     private void siftDown(int i) {
       int parent = i;
-      int size = getSize();
+      int size = this.arr.size();
 
       while (true) {
         int left = 2 * parent + 1;
@@ -291,8 +289,8 @@ public class _6_Heap {
           }
 
           if (Operation.REMOVE_IDX.equals(logic)) {
-            if (i < 0 || i > getSize() - 1) {
-              throw new IllegalStateException("Logic: " + logic + ", 잘못 된 인덱스, 사이즈: " + getSize() + ", index: " + i);
+            if (i < 0 || i > this.arr.size() - 1) {
+              throw new IllegalStateException("Logic: " + logic + ", 잘못 된 인덱스, 사이즈: " + this.arr.size() + ", index: " + i);
             }
           }
         }
@@ -313,8 +311,8 @@ public class _6_Heap {
       int left = index * 2 + 1;
       int right = index * 2 + 2;
 
-      boolean hasLeft = left < getSize();
-      boolean hasRight = right < getSize();
+      boolean hasLeft = left < this.arr.size();
+      boolean hasRight = right < this.arr.size();
 
       if (hasLeft) {
         System.out.println(prefix + (hasRight ? "├─ L: " : "└─ L: ") + arr.get(left));
