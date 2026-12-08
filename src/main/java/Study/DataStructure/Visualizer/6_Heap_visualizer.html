@@ -423,261 +423,297 @@
       <div class="code-panel">
         <div class="code-panel-header">
           <div class="dot" style="background:#67e8f9"></div>
-          필드 · 생성자 · buildHeap()
+          필드 · 생성자 · 기본 메서드 · buildHeap()
         </div>
         <pre><span class="kw">enum</span> <span class="ty">HeapType</span> {<span
             class="nm">MAX</span>, <span class="nm">MIN</span>}
 
 <span class="kw">private</span> <span class="ty">ArrayList</span>&lt;<span
-              class="ty">E</span>&gt; <span class="nm">arr</span>;
+              class="ty">E</span>&gt; <span class="nm">arr</span> = <span
+              class="kw">new</span> <span
+              class="ty">ArrayList</span>&lt;&gt;();
 <span class="kw">private</span> <span class="kw">final</span> <span class="ty">HeapType</span> <span
               class="nm">type</span>;
 
-<span class="kw">public</span> <span class="ty">Heap</span>(<span class="ty">HeapType</span> <span
+<span class="kw">public</span> <span class="fn">Heap</span>(<span class="ty">HeapType</span> <span
               class="nm">type</span>) {
   <span class="kw">if</span> (<span class="nm">type</span> == <span class="kw">null</span>) {
     <span class="kw">throw</span> <span class="kw">new</span> <span class="ty">IllegalArgumentException</span>(<span
-              class="st">&quot;Heap 생성 시 Heap Type 지정 필요&quot;</span>);
+              class="st">"Heap 생성 시 Heap Type 지정 필요"</span>);
   }
-  <span class="kw">this</span>.<span class="nm">arr</span> = <span class="kw">new</span> <span
-              class="ty">ArrayList</span>&lt;&gt;();
   <span class="kw">this</span>.<span class="nm">type</span> = <span class="nm">type</span>;
 }
 
-<span class="ck">// 배열을 받아 생성과 동시에 O(n) buildHeap 수행</span>
-<span class="kw">public</span> <span class="ty">Heap</span>(<span
+<span class="kw">public</span> <span class="fn">Heap</span>(<span
               class="ty">ArrayList</span>&lt;<span class="ty">E</span>&gt; <span
               class="nm">arr</span>, <span class="ty">HeapType</span> <span class="nm">type</span>) {
-  <span class="kw">if</span> (<span class="nm">type</span> == <span class="kw">null</span>) {
-    <span class="kw">throw</span> <span class="kw">new</span> <span class="ty">IllegalArgumentException</span>(<span
-              class="st">&quot;Heap 생성 시 Heap Type 지정 필요&quot;</span>);
-  }
-  <span class="kw">this</span>.<span class="nm">type</span> = <span class="nm">type</span>;
+  <span class="kw">this</span>(<span class="nm">type</span>);
   <span class="fn">buildHeap</span>(<span class="nm">arr</span>);
 }
 
-<span class="kw">public</span> <span class="ty">int</span> <span class="fn">getSize</span>() {<span
-              class="kw">return</span> <span class="nm">arr</span>.<span class="fn">size</span>();}
+<span class="kw">public</span> <span class="kw">int</span> <span class="fn">size</span>() {<span
+              class="kw">return</span> <span class="kw">this</span>.<span
+              class="nm">arr</span>.<span class="fn">size</span>();}
 
-<span class="ck">// (n/2)-1 (마지막 non-leaf) 부터 0까지 역순 siftDown -> O(n)</span>
-<span class="kw">public</span> <span class="kw">void</span> <span class="fn">buildHeap</span>(<span
+<span class="kw">public</span> <span class="kw">boolean</span> <span
+              class="fn">isEmpty</span>() {<span class="kw">return</span> <span
+              class="nm">arr</span>.<span class="fn">isEmpty</span>();}
+
+<span class="kw">public</span> <span class="kw">boolean</span> <span
+              class="fn">contains</span>(<span class="ty">E</span> <span class="nm">data</span>) {
+  <span class="fn">incomingDataCheck</span>(<span class="nm">data</span>);
+  <span class="kw">return</span> <span class="nm">arr</span>.<span class="fn">contains</span>(<span
+              class="nm">data</span>);
+}
+
+<span class="ck">// 새 내부 배열에 원소를 하나씩 복사하며 null 검사</span>
+<span class="ck">// null 배열은 빈 힙으로 처리</span>
+<span class="kw">private</span> <span class="kw">void</span> <span class="fn">buildHeap</span>(<span
               class="ty">ArrayList</span>&lt;<span class="ty">E</span>&gt; <span
               class="nm">newArr</span>) {
-  <span class="ck">// 참조를 그대로 저장하지 않고 방어적 복사(defensive copy)</span>
-  <span class="ck">// -> 원본 배열과 aliasing 되어 서로 다른 Heap 인스턴스가 오염되는 것 방지</span>
-  <span class="kw">this</span>.<span class="nm">arr</span> = <span class="nm">newArr</span> == <span
-              class="kw">null</span> ?
-      <span class="kw">new</span> <span class="ty">ArrayList</span>&lt;&gt;() : <span
-              class="kw">new</span> <span class="ty">ArrayList</span>&lt;&gt;(<span class="nm">newArr</span>);
+  <span class="nm">arr</span> = <span class="kw">new</span> <span class="ty">ArrayList</span>&lt;&gt;();
 
-  <span class="kw">for</span> (<span class="ty">int</span> <span class="nm">i</span> = (<span
-              class="fn">getSize</span>() / <span class="nu">2</span>) - <span class="nu">1</span>; <span
-              class="nm">i</span> &gt;= <span class="nu">0</span>; <span class="nm">i</span>--) {
-    <span class="fn">siftDown</span>(<span class="nm">i</span>);
+  <span class="kw">if</span> (<span class="nm">newArr</span> != <span class="kw">null</span>) {
+    <span class="kw">for</span> (<span class="ty">E</span> <span class="nm">data</span> : <span
+              class="nm">newArr</span>) {
+      <span class="fn">incomingDataCheck</span>(<span class="nm">data</span>);
+      <span class="nm">arr</span>.<span class="fn">add</span>(<span class="nm">data</span>);
+    }
   }
+
+  <span class="kw">for</span> (<span class="kw">int</span> <span class="nm">i</span> = (<span
+              class="fn">size</span>() / <span class="nu">2</span>) - <span
+              class="nu">1</span>; <span class="nm">i</span> &gt;= <span class="nu">0</span>; <span
+              class="nm">i</span>--) {<span class="fn">siftDown</span>(<span class="nm">i</span>);}
 }</pre>
       </div>
+
+      <div class="code-panel">
+        <div class="code-panel-header">
+          <div class="dot" style="background:#93c5fd"></div>
+          remove() · removeValue() · removeAt() · peek()
+        </div>
+        <pre><span class="ck">// 루트 원소 제거</span>
+<span class="kw">public</span> <span class="ty">E</span> <span class="fn">remove</span>() {
+  <span class="fn">emptyCheck</span>();
+  <span class="kw">return</span> <span class="fn">removeAt</span>(<span class="nu">0</span>);
+}
+
+<span class="ck">// 값으로 삭제: 탐색 실패 시 false, 삭제 성공 시 true</span>
+<span class="kw">public</span> <span class="kw">boolean</span> <span
+              class="fn">removeValue</span>(<span class="ty">E</span> <span class="nm">e</span>) {
+  <span class="fn">incomingDataCheck</span>(<span class="nm">e</span>);
+
+  <span class="kw">int</span> <span class="nm">index</span> = <span class="nm">arr</span>.<span
+              class="fn">indexOf</span>(<span class="nm">e</span>);
+  <span class="kw">if</span> (<span class="nm">index</span> == -<span class="nu">1</span>) {<span
+              class="kw">return</span> <span class="kw">false</span>;}
+
+  <span class="fn">removeAt</span>(<span class="nm">index</span>);
+  <span class="kw">return</span> <span class="kw">true</span>;
+}
+
+<span class="ck">// 마지막 원소로 삭제 위치를 대체한 뒤 한 방향으로만 재구성</span>
+<span class="kw">private</span> <span class="ty">E</span> <span class="fn">removeAt</span>(<span
+              class="kw">int</span> <span class="nm">index</span>) {
+  <span class="ty">E</span> <span class="nm">removedData</span> = <span class="nm">arr</span>.<span
+              class="fn">get</span>(<span class="nm">index</span>);
+  <span class="ty">E</span> <span class="nm">lastData</span> = <span class="nm">arr</span>.<span
+              class="fn">removeLast</span>();
+
+  <span class="kw">if</span> (<span class="nm">index</span> == <span
+              class="fn">size</span>()) {<span class="kw">return</span> <span
+              class="nm">removedData</span>;}
+
+  <span class="nm">arr</span>.<span class="fn">set</span>(<span class="nm">index</span>, <span
+              class="nm">lastData</span>);
+
+  <span class="kw">int</span> <span class="nm">parentIdx</span> = (<span
+              class="nm">index</span> - <span class="nu">1</span>) / <span class="nu">2</span>;
+
+  <span class="kw">if</span> (<span class="fn">higherPriority</span>(<span
+              class="nm">arr</span>.<span class="fn">get</span>(<span
+              class="nm">index</span>), <span class="nm">arr</span>.<span
+              class="fn">get</span>(<span class="nm">parentIdx</span>))) {
+    <span class="fn">siftUp</span>(<span class="nm">index</span>);
+  } <span class="kw">else</span> {
+    <span class="fn">siftDown</span>(<span class="nm">index</span>);
+  }
+
+  <span class="kw">return</span> <span class="nm">removedData</span>;
+}
+
+<span class="ck">// 루트 원소를 제거하지 않고 반환</span>
+<span class="kw">public</span> <span class="ty">E</span> <span class="fn">peek</span>() {
+  <span class="fn">emptyCheck</span>();
+  <span class="kw">return</span> <span class="nm">arr</span>.<span class="fn">getFirst</span>();
+}</pre>
+      </div>
+
+    </div>
+
+    <div class="code-grid">
       <div class="code-panel">
         <div class="code-panel-header">
           <div class="dot" style="background:#fcd34d"></div>
-          insert() & siftUp()
+          insert() · siftUp()
         </div>
-        <pre><span class="ck">// heap sort와 다르게 맨 뒤에 삽입 후 부모와 비교하며 힙 구성</span>
+        <pre><span class="ck">// 배열 맨 끝에 삽입 후 부모와 비교하며 힙 구성</span>
 <span class="kw">public</span> <span class="kw">void</span> <span class="fn">insert</span>(<span
               class="ty">E</span> <span class="nm">e</span>) {
-  <span class="fn">checkAndThrowAlert</span>(<span class="nm">Operation</span>.<span class="nm">INSERT</span>, <span
-              class="nm">e</span>, <span class="nu">0</span>);
+  <span class="fn">incomingDataCheck</span>(<span class="nm">e</span>);
 
   <span class="nm">arr</span>.<span class="fn">add</span>(<span class="nm">e</span>);
 
-  <span class="fn">siftUp</span>(<span class="fn">getSize</span>() - <span class="nu">1</span>);
+  <span class="fn">siftUp</span>(<span class="fn">size</span>() - <span class="nu">1</span>);
 }
 
-<span class="ck">// 배열 끝에서 부모와 비교하며 규칙 위반 시 위로 swap 반복</span>
-<span class="ck">// maxHeap: 자식이 부모보다 작으면 만족 / minHeap: 자식이 부모보다 크면 만족</span>
+<span class="ck">// 자식이 부모보다 우선순위가 높으면 위로 이동</span>
 <span class="kw">private</span> <span class="kw">void</span> <span class="fn">siftUp</span>(<span
-              class="ty">int</span> <span class="nm">childIdx</span>) {
+              class="kw">int</span> <span class="nm">childIdx</span>) {
   <span class="kw">while</span> (<span class="nm">childIdx</span> &gt; <span class="nu">0</span>) {
-    <span class="ty">int</span> <span class="nm">parentIdx</span> = (<span
+    <span class="kw">int</span> <span class="nm">parentIdx</span> = (<span
               class="nm">childIdx</span> - <span class="nu">1</span>) / <span class="nu">2</span>;
 
-    <span class="kw">if</span> (<span class="ty">HeapType</span>.<span class="nm">MAX</span>.<span
-              class="fn">equals</span>(<span class="nm">type</span>)) {
-      <span class="kw">if</span> (<span class="nm">arr</span>.<span class="fn">get</span>(<span
-              class="nm">childIdx</span>).<span class="fn">compareTo</span>(<span
-              class="nm">arr</span>.<span class="fn">get</span>(<span class="nm">parentIdx</span>)) &lt;= <span
-              class="nu">0</span>) {<span class="kw">break</span>;}
-    } <span class="kw">else</span> {
-      <span class="kw">if</span> (<span class="nm">arr</span>.<span class="fn">get</span>(<span
-              class="nm">childIdx</span>).<span class="fn">compareTo</span>(<span
-              class="nm">arr</span>.<span class="fn">get</span>(<span class="nm">parentIdx</span>)) &gt;= <span
-              class="nu">0</span>) {<span class="kw">break</span>;}
-    }
+    <span class="kw">if</span> (!<span class="fn">higherPriority</span>(<span class="nm">arr</span>.<span
+              class="fn">get</span>(<span class="nm">childIdx</span>), <span
+              class="nm">arr</span>.<span class="fn">get</span>(<span class="nm">parentIdx</span>))) {<span
+              class="kw">break</span>;}
 
     <span class="fn">swap</span>(<span class="nm">childIdx</span>, <span class="nm">parentIdx</span>);
     <span class="nm">childIdx</span> = <span class="nm">parentIdx</span>;
   }
 }</pre>
       </div>
-    </div>
 
-    <div class="code-grid">
-      <div class="code-panel">
-        <div class="code-panel-header">
-          <div class="dot" style="background:#93c5fd"></div>
-          remove() & siftDown()
-        </div>
-        <pre><span class="kw">public</span> <span class="kw">void</span> <span
-            class="fn">remove</span>() {
-  <span class="fn">checkAndThrowAlert</span>(<span class="nm">Operation</span>.<span class="nm">REMOVE_ROOT</span>, <span
-              class="kw">null</span>, <span class="nu">0</span>);
 
-  <span class="kw">if</span> (<span class="nm">arr</span>.<span class="fn">size</span>() == <span
-              class="nu">1</span>) {
-    <span class="nm">arr</span>.<span class="fn">removeLast</span>();
-    <span class="kw">return</span>;
-  }
-
-  <span class="ty">int</span> <span class="nm">lastIdx</span> = <span class="fn">getSize</span>() - <span
-              class="nu">1</span>;
-
-  <span class="nm">arr</span>.<span class="fn">set</span>(<span class="nu">0</span>, <span
-              class="nm">arr</span>.<span class="fn">get</span>(<span class="nm">lastIdx</span>));
-  <span class="nm">arr</span>.<span class="fn">removeLast</span>();
-
-  <span class="fn">siftDown</span>(<span class="nu">0</span>);
-}
-
-<span class="ck">// heapify (sift down), siftUp의 반대 진행</span>
-<span class="kw">private</span> <span class="kw">void</span> <span class="fn">siftDown</span>(<span
-              class="ty">int</span> <span class="nm">i</span>) {
-  <span class="ty">int</span> <span class="nm">parent</span> = <span class="nm">i</span>;
-  <span class="ty">int</span> <span class="nm">size</span> = <span class="fn">getSize</span>();
-
-  <span class="kw">while</span> (<span class="kw">true</span>) {
-    <span class="ty">int</span> <span class="nm">left</span> = <span class="nu">2</span> * <span
-              class="nm">parent</span> + <span class="nu">1</span>;
-    <span class="ty">int</span> <span class="nm">right</span> = <span class="nu">2</span> * <span
-              class="nm">parent</span> + <span class="nu">2</span>;
-
-    <span class="kw">if</span> (<span class="nm">left</span> &gt;= <span
-              class="nm">size</span>) {<span class="kw">break</span>;}
-
-    <span class="ty">int</span> <span class="nm">compare</span> = <span class="nm">left</span>;
-
-    <span class="kw">if</span> (<span class="ty">HeapType</span>.<span class="nm">MAX</span>.<span
-              class="fn">equals</span>(<span class="nm">type</span>)) {
-      <span class="kw">if</span> (<span class="nm">right</span> &lt; <span class="nm">size</span> && <span
-              class="nm">arr</span>.<span class="fn">get</span>(<span class="nm">right</span>).<span
-              class="fn">compareTo</span>(<span class="nm">arr</span>.<span
-              class="fn">get</span>(<span class="nm">compare</span>)) &gt; <span class="nu">0</span>) {
-        <span class="nm">compare</span> = <span class="nm">right</span>;
-      }
-      <span class="kw">if</span> (<span class="nm">arr</span>.<span class="fn">get</span>(<span
-              class="nm">compare</span>).<span class="fn">compareTo</span>(<span
-              class="nm">arr</span>.<span class="fn">get</span>(<span class="nm">parent</span>)) &lt;= <span
-              class="nu">0</span>) {<span class="kw">break</span>;}
-    } <span class="kw">else</span> {
-      <span class="kw">if</span> (<span class="nm">right</span> &lt; <span class="nm">size</span> && <span
-              class="nm">arr</span>.<span class="fn">get</span>(<span class="nm">right</span>).<span
-              class="fn">compareTo</span>(<span class="nm">arr</span>.<span
-              class="fn">get</span>(<span class="nm">compare</span>)) &lt; <span class="nu">0</span>) {
-        <span class="nm">compare</span> = <span class="nm">right</span>;
-      }
-      <span class="kw">if</span> (<span class="nm">arr</span>.<span class="fn">get</span>(<span
-              class="nm">compare</span>).<span class="fn">compareTo</span>(<span
-              class="nm">arr</span>.<span class="fn">get</span>(<span class="nm">parent</span>)) &gt;= <span
-              class="nu">0</span>) {<span class="kw">break</span>;}
-    }
-
-    <span class="fn">swap</span>(<span class="nm">parent</span>, <span class="nm">compare</span>);
-    <span class="nm">parent</span> = <span class="nm">compare</span>;
-  }
-}</pre>
-      </div>
       <div class="code-panel">
         <div class="code-panel-header">
           <div class="dot" style="background:#c4b5fd"></div>
-          remove(int) · remove(E) · search() · peek()
+          siftDown() · heapify
         </div>
-        <pre><span class="ck">// 맨 끝 원소를 i 자리로 이동 -> 부모와 한 번만 비교해서</span>
-<span class="ck">// siftUp / siftDown 중 하나만 필요 (동시 위반 불가능)</span>
-<span class="kw">public</span> <span class="kw">void</span> <span class="fn">remove</span>(<span
-              class="ty">int</span> <span class="nm">i</span>) {
-  <span class="fn">checkAndThrowAlert</span>(<span class="nm">Operation</span>.<span class="nm">REMOVE_IDX</span>, <span
-              class="kw">null</span>, <span class="nm">i</span>);
+        <pre><span class="ck">// 두 자식 중 우선순위가 높은 쪽과 비교하며 아래로 이동</span>
+<span class="kw">private</span> <span class="kw">void</span> <span class="fn">siftDown</span>(<span
+              class="kw">int</span> <span class="nm">i</span>) {
+  <span class="kw">int</span> <span class="nm">parent</span> = <span class="nm">i</span>;
+  <span class="kw">int</span> <span class="nm">size</span> = <span class="fn">size</span>();
 
-  <span class="ty">int</span> <span class="nm">lastIdx</span> = <span class="fn">getSize</span>() - <span
-              class="nu">1</span>;
+  <span class="kw">while</span> (<span class="kw">true</span>) {
+    <span class="kw">int</span> <span class="nm">left</span> = <span class="nu">2</span> * <span
+              class="nm">parent</span> + <span class="nu">1</span>;
+    <span class="kw">int</span> <span class="nm">right</span> = <span class="nu">2</span> * <span
+              class="nm">parent</span> + <span class="nu">2</span>;
 
-  <span class="kw">if</span> (<span class="nm">i</span> == <span class="nm">lastIdx</span>) {
-    <span class="nm">arr</span>.<span class="fn">removeLast</span>();
-    <span class="kw">return</span>;
+    <span class="ck">// 왼쪽 자식도 없으면 종료 (오른쪽 자식만 존재할 수 없음)</span>
+    <span class="kw">if</span> (<span class="nm">left</span> &gt;= <span
+              class="nm">size</span>) {<span class="kw">break</span>;}
+
+    <span class="kw">int</span> <span class="nm">target</span> = <span class="nm">left</span>;
+
+    <span class="kw">if</span> (<span class="nm">right</span> &lt; <span class="nm">size</span> &amp;&amp; <span
+              class="fn">higherPriority</span>(<span class="nm">arr</span>.<span
+              class="fn">get</span>(<span class="nm">right</span>), <span
+              class="nm">arr</span>.<span class="fn">get</span>(<span class="nm">left</span>))) {
+      <span class="nm">target</span> = <span class="nm">right</span>;
+    }
+
+    <span class="kw">if</span> (!<span class="fn">higherPriority</span>(<span class="nm">arr</span>.<span
+              class="fn">get</span>(<span class="nm">target</span>), <span
+              class="nm">arr</span>.<span class="fn">get</span>(<span
+              class="nm">parent</span>))) {<span class="kw">break</span>;}
+
+    <span class="fn">swap</span>(<span class="nm">parent</span>, <span class="nm">target</span>);
+    <span class="nm">parent</span> = <span class="nm">target</span>;
   }
+}</pre>
+      </div>
+    </div>
 
+    <div class="code-grid" style="margin-top: 1rem; grid-template-columns: 1fr;">
+      <div class="code-panel">
+        <div class="code-panel-header">
+          <div class="dot" style="background:#86efac"></div>
+          higherPriority() · swap() · 검증 · 출력 메서드
+        </div>
+        <pre><span class="ck">// a가 b보다 루트에 가까워야 하는지 비교</span>
+<span class="kw">private</span> <span class="kw">boolean</span> <span
+              class="fn">higherPriority</span>(<span class="ty">E</span> <span class="nm">a</span>, <span
+              class="ty">E</span> <span class="nm">b</span>) {
+  <span class="kw">return</span> <span class="nm">type</span> == <span
+              class="ty">HeapType</span>.<span class="nm">MAX</span>
+      ? <span class="nm">a</span>.<span class="fn">compareTo</span>(<span class="nm">b</span>) &gt; <span
+              class="nu">0</span>
+      : <span class="nm">a</span>.<span class="fn">compareTo</span>(<span class="nm">b</span>) &lt; <span
+              class="nu">0</span>;
+}
+
+<span class="kw">private</span> <span class="kw">void</span> <span class="fn">swap</span>(<span
+              class="kw">int</span> <span class="nm">i</span>, <span class="kw">int</span> <span
+              class="nm">j</span>) {
+  <span class="ty">E</span> <span class="nm">temp</span> = <span class="nm">arr</span>.<span
+              class="fn">get</span>(<span class="nm">i</span>);
   <span class="nm">arr</span>.<span class="fn">set</span>(<span class="nm">i</span>, <span
-              class="nm">arr</span>.<span class="fn">get</span>(<span class="nm">lastIdx</span>));
-  <span class="nm">arr</span>.<span class="fn">removeLast</span>();
-
-  <span class="kw">if</span> (<span class="nm">i</span> == <span class="nu">0</span>) {
-    <span class="fn">siftDown</span>(<span class="nm">i</span>);
-    <span class="kw">return</span>;
-  }
-
-  <span class="ty">int</span> <span class="nm">parentIdx</span> = (<span class="nm">i</span> - <span
-              class="nu">1</span>) / <span class="nu">2</span>;
-
-  <span class="kw">if</span> (<span class="ty">HeapType</span>.<span class="nm">MAX</span>.<span
-              class="fn">equals</span>(<span class="nm">type</span>)) {
-    <span class="kw">if</span> (<span class="nm">arr</span>.<span class="fn">get</span>(<span
-              class="nm">i</span>).<span class="fn">compareTo</span>(<span
-              class="nm">arr</span>.<span class="fn">get</span>(<span class="nm">parentIdx</span>)) &gt; <span
-              class="nu">0</span>) {
-      <span class="fn">siftUp</span>(<span class="nm">i</span>);
-    } <span class="kw">else</span> {
-      <span class="fn">siftDown</span>(<span class="nm">i</span>);
-    }
-  } <span class="kw">else</span> {
-    <span class="kw">if</span> (<span class="nm">arr</span>.<span class="fn">get</span>(<span
-              class="nm">i</span>).<span class="fn">compareTo</span>(<span
-              class="nm">arr</span>.<span class="fn">get</span>(<span class="nm">parentIdx</span>)) &lt; <span
-              class="nu">0</span>) {
-      <span class="fn">siftUp</span>(<span class="nm">i</span>);
-    } <span class="kw">else</span> {
-      <span class="fn">siftDown</span>(<span class="nm">i</span>);
-    }
-  }
+              class="nm">arr</span>.<span class="fn">get</span>(<span class="nm">j</span>));
+  <span class="nm">arr</span>.<span class="fn">set</span>(<span class="nm">j</span>, <span
+              class="nm">temp</span>);
 }
 
-<span class="ck">// search로 인덱스를 먼저 찾은 뒤 remove(int) 재사용 -> O(n) (search가 지배)</span>
-<span class="kw">public</span> <span class="kw">void</span> <span class="fn">remove</span>(<span
-              class="ty">E</span> <span class="nm">e</span>) {
-  <span class="fn">checkAndThrowAlert</span>(<span class="nm">Operation</span>.<span class="nm">REMOVE_VAL</span>, <span
-              class="nm">e</span>, <span class="nu">0</span>);
-  <span class="fn">remove</span>(<span class="fn">search</span>(<span class="nm">e</span>));
-}
-
-<span class="ck">// 형제 간 순서가 없어 선형 탐색만 가능 -> O(n)</span>
-<span class="kw">public</span> <span class="ty">int</span> <span class="fn">search</span>(<span
-              class="ty">E</span> <span class="nm">e</span>) {
-  <span class="fn">checkAndThrowAlert</span>(<span class="nm">Operation</span>.<span class="nm">SEARCH</span>, <span
-              class="nm">e</span>, <span class="nu">0</span>);
-
-  <span class="ty">int</span> <span class="nm">index</span> = <span class="nm">arr</span>.<span
-              class="fn">indexOf</span>(<span class="nm">e</span>);
-
-  <span class="kw">if</span> (<span class="nm">index</span> == -<span class="nu">1</span>) {
+<span class="kw">private</span> <span class="kw">void</span> <span
+              class="fn">incomingDataCheck</span>(<span class="ty">E</span> <span
+              class="nm">data</span>) {
+  <span class="kw">if</span> (<span class="nm">data</span> == <span class="kw">null</span>) {
     <span class="kw">throw</span> <span class="kw">new</span> <span class="ty">IllegalArgumentException</span>(<span
-              class="st">&quot;찾으려는 데이터가 저장 되어있는 데이터가 아님&quot;</span>);
+              class="st">"데이터가 Null"</span>);
   }
-
-  <span class="kw">return</span> <span class="nm">index</span>;
 }
 
-<span class="kw">public</span> <span class="ty">E</span> <span class="fn">peek</span>() {
-  <span class="fn">checkAndThrowAlert</span>(<span class="nm">Operation</span>.<span
-              class="nm">PEEK</span>, <span class="kw">null</span>, <span class="nu">0</span>);
-  <span class="kw">return</span> <span class="nm">arr</span>.<span class="fn">getFirst</span>();
+<span class="kw">private</span> <span class="kw">void</span> <span class="fn">emptyCheck</span>() {
+  <span class="kw">if</span> (<span class="fn">isEmpty</span>()) {<span
+              class="kw">throw</span> <span class="kw">new</span> <span class="ty">IllegalArgumentException</span>(<span
+              class="st">"빈 Heap"</span>);}
+}
+
+<span class="kw">public</span> <span class="kw">void</span> <span class="fn">printHeap</span>() {
+  <span class="fn">emptyCheck</span>();
+
+  <span class="ty">System</span>.<span class="nm">out</span>.<span class="fn">println</span>(<span
+              class="nm">arr</span>.<span class="fn">getFirst</span>());
+  <span class="fn">printHeap</span>(<span class="nu">0</span>, <span class="st">""</span>);
+
+  <span class="ty">System</span>.<span class="nm">out</span>.<span class="fn">println</span>(<span
+              class="st">"=========================================================="</span>);
+}
+
+<span class="kw">private</span> <span class="kw">void</span> <span class="fn">printHeap</span>(<span
+              class="kw">int</span> <span class="nm">index</span>, <span
+              class="ty">String</span> <span class="nm">prefix</span>) {
+  <span class="kw">int</span> <span class="nm">left</span> = <span class="nm">index</span> * <span
+              class="nu">2</span> + <span class="nu">1</span>;
+  <span class="kw">int</span> <span class="nm">right</span> = <span class="nm">index</span> * <span
+              class="nu">2</span> + <span class="nu">2</span>;
+
+  <span class="kw">boolean</span> <span class="nm">hasLeft</span> = <span class="nm">left</span> &lt; <span
+              class="fn">size</span>();
+  <span class="kw">boolean</span> <span class="nm">hasRight</span> = <span class="nm">right</span> &lt; <span
+              class="fn">size</span>();
+
+  <span class="kw">if</span> (<span class="nm">hasLeft</span>) {
+    <span class="ty">System</span>.<span class="nm">out</span>.<span class="fn">println</span>(<span
+              class="nm">prefix</span> + (<span class="nm">hasRight</span> ? <span class="st">"├─ L: "</span> : <span
+              class="st">"└─ L: "</span>) + <span class="nm">arr</span>.<span class="fn">get</span>(<span
+              class="nm">left</span>));
+    <span class="fn">printHeap</span>(<span class="nm">left</span>, <span class="nm">prefix</span> + (<span
+              class="nm">hasRight</span> ? <span class="st">"│   "</span> : <span
+              class="st">"    "</span>));
+  }
+
+  <span class="kw">if</span> (<span class="nm">hasRight</span>) {
+    <span class="ty">System</span>.<span class="nm">out</span>.<span class="fn">println</span>(<span
+              class="nm">prefix</span> + <span class="st">"└─ R: "</span> + <span
+              class="nm">arr</span>.<span class="fn">get</span>(<span class="nm">right</span>));
+    <span class="fn">printHeap</span>(<span class="nm">right</span>, <span class="nm">prefix</span> + <span
+              class="st">"    "</span>);
+  }
 }</pre>
       </div>
     </div>
@@ -711,9 +747,10 @@
     a[j] = t;
   }
 
-  // childVal이 parentVal에 대해 Heap 조건을 위반하는지 여부
-  function violates(childVal, parentVal, type) {
-    return type === 'MAX' ? childVal > parentVal : childVal < parentVal;
+  // Java의 higherPriority(a, b) 와 동일: a 가 b 보다 루트에 가까워야 하는가
+  // MAX: a > b / MIN: a < b (같으면 false)
+  function higherPriority(a, b, type) {
+    return type === 'MAX' ? a > b : a < b;
   }
 
   function snap(work, highlight, msg, tag) {
@@ -726,12 +763,12 @@
     while (childIdx > 0) {
       const parentIdx = Math.floor((childIdx - 1) / 2);
       const child = work[childIdx], parent = work[parentIdx];
-      const bad = violates(child.value, parent.value, type);
+      const swapNeeded = higherPriority(child.value, parent.value, type);
       steps.push(snap(work, {[child.id]: 'current', [parent.id]: 'target'},
-          `compare -> 자식(${child.value}) vs 부모(${parent.value}): ${bad ? 'Heap 조건 위반 -> swap 필요'
-              : '조건 만족 -> 종료'}`,
-          bad ? 'insert' : 'done'));
-      if (!bad) { break; }
+          `higherPriority(자식 ${child.value}, 부모 ${parent.value}) = ${swapNeeded} -> ${swapNeeded
+              ? 'swap 필요' : '조건 만족 -> 종료'}`,
+          swapNeeded ? 'insert' : 'done'));
+      if (!swapNeeded) { break; }
       swapArr(work, childIdx, parentIdx);
       steps.push(snap(work, {[child.id]: 'new'}, `swap(index ${childIdx}, index ${parentIdx}) 수행`,
           'insert'));
@@ -745,24 +782,23 @@
     while (true) {
       const left = 2 * parent + 1, right = 2 * parent + 2;
       if (left >= work.length) { break; }
-      let cmpIdx = left;
-      if (right < work.length) {
-        const rightBetter = type === 'MAX'
-            ? work[right].value > work[cmpIdx].value
-            : work[right].value < work[cmpIdx].value;
-        if (rightBetter) { cmpIdx = right; }
+      // swap 할 타겟: 두 자식 중 우선순위가 높은 쪽 (오른쪽 자식이 있고 왼쪽보다 높을 때만 right)
+      let target = left;
+      if (right < work.length && higherPriority(work[right].value, work[left].value, type)) {
+        target = right;
       }
-      const bad = violates(work[cmpIdx].value, work[parent].value, type);
-      steps.push(snap(work, {[work[parent].id]: 'current', [work[cmpIdx].id]: 'target'},
-          `자식 중 ${type === 'MAX' ? '큰'
-              : '작은'} 값(${work[cmpIdx].value}) vs 부모(${work[parent].value}): ${bad
-              ? '조건 위반 -> swap 필요' : '조건 만족 -> 종료'}`,
-          bad ? 'traverse' : 'done'));
-      if (!bad) { break; }
-      swapArr(work, parent, cmpIdx);
-      steps.push(snap(work, {[work[parent].id]: 'new'}, `swap(index ${parent}, index ${cmpIdx}) 수행`,
+      const swapNeeded = higherPriority(work[target].value, work[parent].value, type);
+      steps.push(snap(work, {[work[parent].id]: 'current', [work[target].id]: 'target'},
+          `target = ${target === right ? 'right'
+              : 'left'}(index ${target}, 값 ${work[target].value}) | `
+          + `higherPriority(target ${work[target].value}, 부모 ${work[parent].value}) = ${swapNeeded} -> ${swapNeeded
+              ? 'swap 필요' : '조건 만족 -> 종료'}`,
+          swapNeeded ? 'traverse' : 'done'));
+      if (!swapNeeded) { break; }
+      swapArr(work, parent, target);
+      steps.push(snap(work, {[work[parent].id]: 'new'}, `swap(index ${parent}, index ${target}) 수행`,
           'insert'));
-      parent = cmpIdx;
+      parent = target;
     }
     return parent;
   }
@@ -788,25 +824,30 @@
   function planRemoveRoot(srcArr, type) {
     const steps = [];
     if (srcArr.length === 0) {
-      steps.push(snap(srcArr, {}, '힙이 비어있음 -> remove() 호출 불가 (IllegalStateException)', 'error'));
+      steps.push(
+          snap(srcArr, {}, 'emptyCheck() -> 힙이 비어있음 -> remove() 호출 불가 (IllegalArgumentException)',
+              'error'));
       return {steps, result: srcArr};
     }
     const work = cloneArr(srcArr);
     const removedVal = work[0].value;
     if (work.length === 1) {
-      steps.push(snap(work, {[work[0].id]: 'removing'}, `size==1 -> 마지막 원소(${removedVal}) 그대로 제거`,
-          'remove'));
+      steps.push(snap(work, {[work[0].id]: 'removing'},
+          `remove() -> remove(0): i == lastIdx 이므로 마지막 원소(${removedVal}) 그대로 제거`, 'remove'));
       work.pop();
       steps.push(snap(work, {}, 'remove() 완료 -> 힙이 비었음', 'done'));
       return {steps, result: work};
     }
-    steps.push(snap(work, {[work[0].id]: 'removing'}, `root(${removedVal}) 추출 대상`, 'remove'));
+    steps.push(
+        snap(work, {[work[0].id]: 'removing'}, `remove() -> remove(0): root(${removedVal}) 추출 대상`,
+            'remove'));
     const lastIdx = work.length - 1;
     const lastNode = work[lastIdx];
     work[0] = lastNode;
     work.pop();
     steps.push(snap(work, {[lastNode.id]: 'successor'},
-        `arr.set(0, 마지막 원소(${lastNode.value})) -> root 자리로 이동, 배열 끝 제거`, 'insert'));
+        `arr.set(0, 마지막 원소(${lastNode.value})) -> root 자리로 이동, 배열 끝 제거 (i == 0 이므로 siftDown)`,
+        'insert'));
     const finalIdx = siftDownSteps(work, 0, type, steps);
     steps.push(snap(work, work.length ? {[work[finalIdx].id]: 'new'} : {},
         `remove() 완료 -> 추출된 값: ${removedVal}`, 'done'));
@@ -820,7 +861,8 @@
       return {steps, result: srcArr, foundIndex: -1};
     }
     if (srcArr.length === 0) {
-      steps.push(snap(srcArr, {}, '힙이 비어있음 -> 탐색 불가', 'error'));
+      steps.push(snap(srcArr, {}, '힙이 비어있음 -> indexOf() = -1 -> 탐색 실패 (IllegalArgumentException)',
+          'error'));
       return {steps, result: srcArr, foundIndex: -1};
     }
     const work = cloneArr(srcArr);
@@ -857,7 +899,8 @@
     const lastIdx = work.length - 1;
 
     if (i === lastIdx) {
-      steps.push(snap(work, {[work[i].id]: 'removing'}, '대상이 마지막 원소 -> 바로 제거', 'remove'));
+      steps.push(snap(work, {[work[i].id]: 'removing'},
+          'i == lastIdx (대상이 마지막 원소) -> removeLast() 로 바로 제거', 'remove'));
       work.pop();
       steps.push(snap(work, {}, `remove(${value}) 완료`, 'done'));
       return {steps, result: work};
@@ -871,6 +914,7 @@
         `arr.set(${i}, 마지막 원소(${lastNode.value})) -> 자리 대체, 배열 끝 제거`, 'insert'));
 
     if (i === 0) {
+      // i == 0 이면 부모가 없으므로 siftDown 만 수행
       const finalIdx = siftDownSteps(work, 0, type, steps);
       steps.push(snap(work, work.length ? {[work[finalIdx].id]: 'new'} : {}, `remove(${value}) 완료`,
           'done'));
@@ -878,7 +922,10 @@
     }
 
     const parentIdx = Math.floor((i - 1) / 2);
-    const needSiftUp = violates(work[i].value, work[parentIdx].value, type);
+    const needSiftUp = higherPriority(work[i].value, work[parentIdx].value, type);
+    steps.push(snap(work, {[work[i].id]: 'current', [work[parentIdx].id]: 'target'},
+        `higherPriority(옮긴 값 ${work[i].value}, 부모 ${work[parentIdx].value}) = ${needSiftUp} -> ${needSiftUp
+            ? 'siftUp' : 'siftDown'} 수행`, 'traverse'));
     if (needSiftUp) {
       siftUpSteps(work, i, type, steps);
     } else {
