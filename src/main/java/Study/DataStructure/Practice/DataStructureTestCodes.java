@@ -9,6 +9,7 @@ import Study.DataStructure.Practice.TestCodes._5_1_LinkedListBasedLinearQueueTes
 import Study.DataStructure.Practice.TestCodes._5_2_DynamicArrayBasedLinearQueueTestCode;
 import Study.DataStructure.Practice.TestCodes._5_3_DynamicArrayBasedCircularQueueTestCode;
 import Study.DataStructure.Practice.TestCodes._6_HeapTestCode;
+import Study.DataStructure.Practice.TestCodes._7_ChainingHashMapTestCode;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -68,6 +69,8 @@ public class DataStructureTestCodes {
       case "8" -> _5_3_DynamicArrayBasedCircularQueueTestCode.main(null);
 
       case "9" -> _6_HeapTestCode.main(null);
+
+      case "10" -> _7_ChainingHashMapTestCode.main(null);
 
       default -> main(null);
     }
