@@ -194,7 +194,9 @@
             방식(평균 O(1))
           </li>
           <li>key를 인덱스로 직접 변환(계산)하여 배열에 바로 접근 -> 비교 자체가 필요 없음</li>
-          <li>Queue로도 구현 가능하나, queue의 enqueue()/dequeue()는 특정 key를 사용한 put()/remove()와 맞지 않음</li>
+          <li>버킷의 체인을 Queue로 구현하는 것도 가능하나, Queue는 enqueue()/dequeue()만 제공해 특정 key를 지정하는
+            put()/remove()와 맞지 않음
+          </li>
         </ul>
       </div>
 
@@ -222,7 +224,7 @@
           <li>key가 null이면 hashCode() 호출 자체가 NPE</li>
           <li>key.hashCode()는 음수가 나올 수 있음 -> 일반 % 연산자는 음수를 그대로 반환하므로 배열 인덱스로 사용 불가</li>
           <li><strong>Math.floorMod(key.hashCode(), capacity)</strong> 사용: 두 번째 인자가 양수면 결과가 항상 0 ~
-            capacity 범위 보장
+            capacity-1 범위 보장
           </li>
         </ul>
       </div>
@@ -253,11 +255,20 @@
           <li><strong>put()</strong>: 버킷이 비어있으면 새 Entry 삽입 / 아니면 체인 순회하며 동일 key 존재 확인 -> 있으면 value만
             교체(덮어쓰기), 없으면 체인 끝에 새 Entry 연결
           </li>
+          <li>기존 key가 있으면 <strong>이전 value를 반환</strong>, 새 key면 null 반환 (덮어쓰기 여부를 반환값으로 확인 가능)</li>
           <li>key 비교는 <strong>==</strong>이 아닌 <strong>.equals()</strong> 사용 (참조 동일성이 아닌 논리적 동일성이 목적)
           </li>
           <li><strong>get()/containsKey()</strong>: 버킷 접근 후 체인을 순회하며 key.equals() 비교</li>
           <li><strong>remove()</strong>: 체인에서 대상 Entry를 찾아 이전 노드(prevEntry)의 next를 대상의 next로 연결(링크
             스킵) -> 대상이 체인의 첫 노드면 bucket[idx] 자체를 갱신(연결리스트 head 삭제와 동일 로직)
+          </li>
+          <li>remove()에서 삭제된 Entry의 next를 null로 끊어 정리 (동작에는 영향 없지만 삭제된 노드가 다른 노드를 불필요하게 참조하지 않도록)
+          </li>
+          <li><strong>null 정책</strong>: key, value 모두 null이면 NullPointerException (Java HashMap은
+            null key를 허용하지만, Hashtable과 ConcurrentHashMap은 key, value 둘 다 거부)
+          </li>
+          <li>value가 null을 허용하면 get()이 null일 때 키가 없는 건지 값이 null인 건지 구분 불가 -> 구분하려면 containsKey가
+            필요해짐
           </li>
         </ul>
       </div>
@@ -269,6 +280,7 @@
         <ul>
           <li>load factor = size / capacity, 임계치(0.75) 이상이면 resize 수행</li>
           <li>capacity가 바뀌면 hash(key) % capacity 결과 자체가 달라지므로, 기존 모든 Entry를 새 배열에 재삽입(재해싱) 필요</li>
+          <li>재배치 시 Entry 객체를 새로 만들지 않고 기존 Entry의 next만 바꿔 새 버킷에 연결 (head 삽입)</li>
           <li>put()으로 size가 늘어날 때만 체크</li>
           <li>비용: resize 발생 시 O(n), 발생 빈도가 점점 줄어들어 <strong>amortized O(1)</strong> (동적 배열 resize와
             동일한 근거)
@@ -280,23 +292,33 @@
       <div class="section-divider">🥇 Head vs Tail 삽입</div>
 
       <div class="note-card" style="flex-basis: 100%;">
-        <h3>🥇 체이닝 삽입 위치: Head vs Tail(구현된 코드)</h3>
+        <h3>🥇 체이닝 삽입 위치: Head vs Tail</h3>
         <div class="cols">
           <ul>
             <li><strong>Head 삽입</strong>: newEntry.next = bucket[idx]; bucket[idx] = newEntry; -> 삽입
               자체는 O(1)이지만 이미 있는 key인지 확인은 여전히 체인 길이만큼 순회 필요, 체인 순서가 삽입 역순
             </li>
-            <li><strong>Tail 삽입(현재 구현)</strong>: 체인 끝(next==null)까지 순회 후 연결 -> O(체인 길이), 삽입 순서 그대로
-              유지
+            <li><strong>Tail 삽입</strong>: 체인 끝(next==null)까지 순회 후 연결 -> O(체인 길이), 삽입 순서 그대로 유지</li>
+            <li>현재 구현은 <strong>put은 tail 삽입, resize 재배치는 head 삽입</strong>을 혼용</li>
+            <li>resize 재배치 대상은 이미 key 중복이 없음이 보장된 Entry들이라 key 존재 확인 탐색이 필요 없음 -> head 삽입이면 순회 없이 진짜
+              O(1)
+            </li>
+            <li>기존 tail 삽입 재배치는 새 버킷의 체인 끝까지 매번 순회하므로 체인이 길면 O(L^2)</li>
+            <li>대신 재배치 후 체인 내 순서가 역전됨 (HashMap은 원래 순서를 보장하지 않는 자료구조라 문제 없음) -> put 기준 삽입 순서 유지는
+              resize가 일어나기 전까지만 성립
             </li>
           </ul>
           <ul>
-            <li>Java 7까지는 head 삽입 -> Java 8부터 tail 삽입으로 변경</li>
+            <li>실제 Java HashMap: Java 7까지는 head 삽입 -> Java 8부터 tail 삽입으로 변경</li>
             <li>이유: head 삽입은 멀티스레드 환경에서 resize 도중 동시 접근 시 체인에 순환 참조(cycle)가 생겨 무한루프에 빠지는 유명한 버그가 있었음
-              -> tail 삽입은 이를 원천 차단
+              -> tail 삽입은 이를 원천 차단 + 삽입 순서 유지라는 부가 이점
             </li>
+            <li>단일 스레드 기준 순수 성능만 보면 head가 유리하지만 실무 HashMap은 안전성/예측가능성을 우선시해 tail을 선택</li>
+            <li>단일 스레드에서는 head 삽입 재배치가 안전, Java 7의 순환 참조 버그는 멀티스레드 동시 resize에서 발생</li>
             <li>Java 8의 실질적 성능 개선은 head/tail이 아니라 <strong>트리화(Treeify)</strong>에서 옴: 체인 길이 8개 이상 ->
-              레드-블랙 트리 변환(O(n)->O(log n)), 6개 이하로 줄면 다시 연결리스트로(untreeify)
+              레드-블랙 트리 변환(O(n)->O(log n)), 단 테이블 capacity가 64 미만이면 트리화 대신 resize를 먼저
+              수행(MIN_TREEIFY_CAPACITY = 64),
+              원소 수가 6개 이하로 줄면 다시 연결리스트로(untreeify)
             </li>
           </ul>
         </div>
@@ -307,6 +329,9 @@
         <ul>
           <li>Java HashMap: 체이닝 기반, load factor 기본값 0.75</li>
           <li>JDK 8+: 한 버킷의 체인이 임계 길이(8개) 이상으로 길어지면 연결리스트 -> 레드-블랙 트리 변환 (해시 공격/hash flooding 대비)
+          </li>
+          <li>Java HashMap은 capacity를 항상 2의 거듭제곱으로 유지해 % 대신 비트 AND((n-1) &amp; hash)로 인덱스를 계산하고, 해시
+            상위 비트를 섞어(h ^ (h &gt;&gt;&gt; 16)) 충돌을 줄임 -> 현재 구현은 floorMod로 임의의 capacity를 허용하는 단순화된 방식
           </li>
           <li>HashSet은 내부적으로 HashMap&lt;E, Object&gt;를 감싸 구현(value 자리를 더미 값으로 고정)</li>
         </ul>
@@ -402,18 +427,10 @@
     <div class="code-panel" style="margin-bottom: 1rem;">
       <div class="code-panel-header">
         <div class="dot" style="background:#67e8f9"></div>
-        필드 & Entry & 생성자 & put()
+        Entry &amp; 필드 &amp; 생성자 &amp; size() &amp; isEmpty() &amp; put()
       </div>
-      <pre><span class="kw">private</span> <span class="ty">Entry</span>&lt;<span
-          class="ty">K</span>, <span class="ty">V</span>&gt;[] <span class="nm">bucket</span>;
-<span class="kw">private</span> <span class="kw">int</span> <span class="nm">size</span>;
-<span class="kw">private</span> <span class="kw">int</span> <span class="nm">capacity</span>;
-<span class="kw">private</span> <span class="kw">static</span> <span class="kw">final</span> <span
-            class="kw">double</span> <span class="ty">LOAD_FACTOR</span> = <span
-            class="nu">0.75</span>;
-
-<span class="kw">static</span> <span class="kw">class</span> <span class="ty">Entry</span>&lt;<span
-            class="ty">K</span>, <span class="ty">V</span>&gt; {
+      <pre><span class="kw">static</span> <span class="kw">class</span> <span
+          class="ty">Entry</span>&lt;<span class="ty">K</span>, <span class="ty">V</span>&gt; {
 
   <span class="kw">private</span> <span class="ty">K</span> <span class="nm">key</span>;
   <span class="kw">private</span> <span class="ty">V</span> <span class="nm">value</span>;
@@ -428,10 +445,25 @@
   }
 }
 
+<span class="kw">private</span> <span class="ty">Entry</span>&lt;<span class="ty">K</span>, <span
+            class="ty">V</span>&gt;[] <span class="nm">bucket</span>;
+<span class="kw">private</span> <span class="kw">int</span> <span class="nm">size</span> = <span
+            class="nu">0</span>;
+<span class="kw">private</span> <span class="kw">int</span> <span class="nm">capacity</span>;
+<span class="kw">private</span> <span class="kw">static</span> <span class="kw">final</span> <span
+            class="kw">double</span> <span class="ty">LOAD_FACTOR</span> = <span
+            class="nu">0.75</span>;
+
+<span class="kw">public</span> <span class="fn">ChainingBasedHashMap</span>() {<span
+            class="kw">this</span>(<span class="nu">16</span>);}
+
 @<span class="fn">SuppressWarnings</span>(<span class="st">"unchecked"</span>)
-<span class="kw">public</span> <span class="fn">ChainingBasedHashMap</span>() {
-  <span class="kw">this</span>.<span class="nm">capacity</span> = <span class="nu">16</span>;
-  <span class="kw">this</span>.<span class="nm">size</span> = <span class="nu">0</span>;
+<span class="kw">public</span> <span class="fn">ChainingBasedHashMap</span>(<span
+            class="kw">int</span> <span class="nm">capacity</span>) {
+  <span class="kw">if</span> (<span class="nm">capacity</span> &lt;= <span
+            class="nu">0</span>) {<span class="kw">throw</span> <span class="kw">new</span> <span
+            class="fn">IllegalArgumentException</span>(<span class="st">"생성자 Capacity가 0 이하"</span>);}
+  <span class="kw">this</span>.<span class="nm">capacity</span> = <span class="nm">capacity</span>;
 
   <span class="ck">// 동일, 스타일, 가독/명시성 차이</span>
   <span class="ck">// this.bucket = new Entry[capacity];</span>
@@ -441,23 +473,17 @@
             class="ty">Entry</span>[<span class="nm">capacity</span>];
 }
 
-@<span class="fn">SuppressWarnings</span>(<span class="st">"unchecked"</span>)
-<span class="kw">public</span> <span class="fn">ChainingBasedHashMap</span>(<span
-            class="kw">int</span> <span class="nm">capacity</span>) {
-  <span class="kw">if</span> (<span class="nm">capacity</span> &lt;= <span
-            class="nu">0</span>) {<span class="kw">throw</span> <span class="kw">new</span> <span
-            class="fn">IllegalArgumentException</span>(<span class="st">"생성자 Capacity가 0 이하"</span>);}
-  <span class="kw">this</span>.<span class="nm">capacity</span> = <span class="nm">capacity</span>;
-  <span class="kw">this</span>.<span class="nm">size</span> = <span class="nu">0</span>;
-  <span class="kw">this</span>.<span class="nm">bucket</span> = (<span
-            class="ty">Entry</span>&lt;<span class="ty">K</span>, <span
-            class="ty">V</span>&gt;[]) <span class="kw">new</span> <span
-            class="ty">Entry</span>[<span class="nm">capacity</span>];
-}
+<span class="kw">public</span> <span class="kw">int</span> <span class="fn">size</span>() {<span
+            class="kw">return</span> <span class="nm">size</span>;}
 
-<span class="kw">public</span> <span class="kw">void</span> <span class="fn">put</span>(<span
+<span class="kw">public</span> <span class="kw">boolean</span> <span
+            class="fn">isEmpty</span>() {<span class="kw">return</span> <span class="nm">size</span> == <span
+            class="nu">0</span>;}
+
+<span class="kw">public</span> <span class="ty">V</span> <span class="fn">put</span>(<span
             class="ty">K</span> <span class="nm">incomingKey</span>, <span class="ty">V</span> <span
             class="nm">inComingValue</span>) {
+  <span class="fn">incomingValueCheck</span>(<span class="nm">inComingValue</span>);
 
   <span class="kw">int</span> <span class="nm">hashedIdx</span> = <span class="fn">hash</span>(<span
             class="nm">incomingKey</span>);
@@ -468,6 +494,7 @@
 
   <span class="ck">// 추가가 되었을 때만 resize() 할 플래그</span>
   <span class="kw">boolean</span> <span class="nm">isAdded</span> = <span class="kw">false</span>;
+  <span class="ty">V</span> <span class="nm">oldValue</span> = <span class="kw">null</span>;
 
   <span class="kw">if</span> (<span class="nm">entry</span> == <span class="kw">null</span>) {
     <span class="nm">bucket</span>[<span class="nm">hashedIdx</span>] = <span class="kw">new</span> <span
@@ -478,6 +505,8 @@
     <span class="kw">while</span> (<span class="kw">true</span>) {
       <span class="kw">if</span> (<span class="nm">entry</span>.<span class="nm">key</span>.<span
             class="fn">equals</span>(<span class="nm">incomingKey</span>)) {
+        <span class="nm">oldValue</span> = <span class="nm">entry</span>.<span
+            class="nm">value</span>;
         <span class="nm">entry</span>.<span class="nm">value</span> = <span
             class="nm">inComingValue</span>;
         <span class="kw">break</span>;
@@ -498,6 +527,7 @@
     <span class="nm">size</span>++;
     <span class="fn">resize</span>();
   }
+  <span class="kw">return</span> <span class="nm">oldValue</span>;
 }
 </pre>
     </div>
@@ -560,11 +590,11 @@
         <span class="nm">prevEntry</span>.<span class="nm">next</span> = <span
               class="nm">entry</span>.<span class="nm">next</span>;
       } <span class="kw">else</span> {
-
         <span class="ck">// 시작 지점</span>
         <span class="nm">bucket</span>[<span class="nm">hashedIdx</span>] = <span
               class="nm">entry</span>.<span class="nm">next</span>;
       }
+      <span class="nm">entry</span>.<span class="nm">next</span> = <span class="kw">null</span>;
       <span class="nm">size</span>--;
       <span class="kw">return</span> <span class="nm">value</span>;
     }
@@ -605,20 +635,14 @@
   <span class="kw">return</span> <span class="kw">false</span>;
 }
 
-<span class="kw">public</span> <span class="kw">int</span> <span class="fn">size</span>() {<span
-              class="kw">return</span> <span class="nm">size</span>;}
-
 <span class="ck">// key -&gt; 버킷 인덱스로 변환</span>
 <span class="kw">private</span> <span class="kw">int</span> <span class="fn">hash</span>(<span
               class="ty">K</span> <span class="nm">incomingKey</span>) {
-  <span class="kw">if</span> (<span class="nm">incomingKey</span> == <span class="kw">null</span>) {
-    <span class="kw">throw</span> <span class="kw">new</span> <span
-              class="fn">NullPointerException</span>(<span class="st">"해싱 할 key가 null"</span>);
-  }
+  <span class="fn">incomingKeyCheck</span>(<span class="nm">incomingKey</span>);
 
   <span class="ck">// 나눗셈의 나머지를 반환하는 floorMod</span>
   <span class="ck">// hashCode()가 음수를 반환하는 경우가 있어 일반 % 연산자 사용 시 사용불가</span>
-  <span class="ck">// Math.floorMod() 의 두 번쨰 인자가 양수면 결과는 항상 0 ~ capacity</span>
+  <span class="ck">// Math.floorMod() 의 두 번째 인자가 양수면 결과는 항상 0 ~ (capacity - 1)</span>
   <span class="kw">return</span> <span class="ty">Math</span>.<span class="fn">floorMod</span>(<span
               class="nm">incomingKey</span>.<span class="fn">hashCode</span>(), <span class="nm">capacity</span>);
 }
@@ -627,16 +651,14 @@
       <div class="code-panel">
         <div class="code-panel-header">
           <div class="dot" style="background:#c4b5fd"></div>
-          resize() - load factor 초과 시 재해싱
+          resize() - 재해싱 &amp; incomingKeyCheck() / incomingValueCheck()
         </div>
         <pre><span class="ck">// load factor 이상 용량 확장 &amp; 재해싱</span>
 @<span class="fn">SuppressWarnings</span>(<span class="st">"unchecked"</span>)
 <span class="kw">private</span> <span class="kw">void</span> <span class="fn">resize</span>() {
 
-  <span class="kw">if</span> (<span class="ty">Double</span>.<span class="fn">compare</span>((<span
-              class="kw">double</span>) <span class="nm">size</span> / <span
-              class="nm">capacity</span>, <span class="ty">LOAD_FACTOR</span>) &gt;= <span
-              class="nu">0</span>) {
+  <span class="kw">if</span> (<span class="nm">size</span> &gt;= <span class="nm">capacity</span> * <span
+              class="ty">LOAD_FACTOR</span>) {
     <span class="nm">capacity</span> *= <span class="nu">2</span>;
 
     <span class="ty">Entry</span>&lt;<span class="ty">K</span>, <span
@@ -648,45 +670,57 @@
               class="ty">V</span>&gt; <span class="nm">curEntry</span> : <span
               class="nm">bucket</span>) {
 
-      <span class="kw">if</span> (<span class="nm">curEntry</span> == <span class="kw">null</span>) {<span
-              class="kw">continue</span>;}
-
       <span class="kw">while</span> (<span class="nm">curEntry</span> != <span
               class="kw">null</span>) {
-        <span class="ty">K</span> <span class="nm">curKey</span> = <span class="nm">curEntry</span>.<span
-              class="nm">key</span>;
-
         <span class="ty">Entry</span>&lt;<span class="ty">K</span>, <span
               class="ty">V</span>&gt; <span class="nm">nextEntry</span> = <span
               class="nm">curEntry</span>.<span class="nm">next</span>;
-        <span class="nm">curEntry</span>.<span class="nm">next</span> = <span class="kw">null</span>;
 
         <span class="kw">int</span> <span class="nm">newHashedIdx</span> = <span
-              class="fn">hash</span>(<span class="nm">curKey</span>);
+              class="fn">hash</span>(<span class="nm">curEntry</span>.<span class="nm">key</span>);
 
-        <span class="kw">if</span> (<span class="nm">newBucket</span>[<span
-              class="nm">newHashedIdx</span>] == <span class="kw">null</span>) {
-          <span class="nm">newBucket</span>[<span class="nm">newHashedIdx</span>] = <span
-              class="nm">curEntry</span>;
-        } <span class="kw">else</span> {
-          <span class="ty">Entry</span>&lt;<span class="ty">K</span>, <span class="ty">V</span>&gt; <span
-              class="nm">newBucketEntry</span> = <span class="nm">newBucket</span>[<span class="nm">newHashedIdx</span>];
-          <span class="kw">while</span> (<span class="kw">true</span>) {
-            <span class="kw">if</span> (<span class="nm">newBucketEntry</span>.<span
-              class="nm">next</span> == <span class="kw">null</span>) {
-              <span class="nm">newBucketEntry</span>.<span class="nm">next</span> = <span
-              class="nm">curEntry</span>;
-              <span class="kw">break</span>;
-            } <span class="kw">else</span> {
-              <span class="nm">newBucketEntry</span> = <span class="nm">newBucketEntry</span>.<span
-              class="nm">next</span>;
-            }
-          }
-        }
+        <span class="ck">//  재배치 head 삽입</span>
+        <span class="nm">curEntry</span>.<span class="nm">next</span> = <span
+              class="nm">newBucket</span>[<span class="nm">newHashedIdx</span>];
+        <span class="nm">newBucket</span>[<span class="nm">newHashedIdx</span>] = <span class="nm">curEntry</span>;
+
+        <span class="ck">// 기존 코드, 재배치 tail 삽입(순서 보존)</span>
+        <span class="ck">// hashMap 은 순서를 보존하지 않기 때문에 위의 head 삽입 사용</span>
+        <span class="ck">// if (newBucket[newHashedIdx] == null) {</span>
+        <span class="ck">//   newBucket[newHashedIdx] = curEntry;</span>
+        <span class="ck">// } else {</span>
+        <span class="ck">//   Entry&lt;K, V&gt; newBucketEntry = newBucket[newHashedIdx];</span>
+        <span class="ck">//   while (true) {</span>
+        <span class="ck">//     if (newBucketEntry.next == null) {</span>
+        <span class="ck">//       newBucketEntry.next = curEntry;</span>
+        <span class="ck">//       break;</span>
+        <span class="ck">//     } else {</span>
+        <span class="ck">//       newBucketEntry = newBucketEntry.next;</span>
+        <span class="ck">//     }</span>
+        <span class="ck">//   }</span>
+        <span class="ck">// }</span>
         <span class="nm">curEntry</span> = <span class="nm">nextEntry</span>;
       }
     }
     <span class="kw">this</span>.<span class="nm">bucket</span> = <span class="nm">newBucket</span>;
+  }
+}
+
+<span class="kw">private</span> <span class="kw">void</span> <span
+              class="fn">incomingKeyCheck</span>(<span class="ty">K</span> <span
+              class="nm">key</span>) {
+  <span class="kw">if</span> (<span class="nm">key</span> == <span class="kw">null</span>) {
+    <span class="kw">throw</span> <span class="kw">new</span> <span
+              class="fn">NullPointerException</span>(<span class="st">"key is null"</span>);
+  }
+}
+
+<span class="kw">private</span> <span class="kw">void</span> <span
+              class="fn">incomingValueCheck</span>(<span class="ty">V</span> <span
+              class="nm">value</span>) {
+  <span class="kw">if</span> (<span class="nm">value</span> == <span class="kw">null</span>) {
+    <span class="kw">throw</span> <span class="kw">new</span> <span
+              class="fn">NullPointerException</span>(<span class="st">"value is null"</span>);
   }
 }
 </pre>
@@ -748,7 +782,9 @@
         size: sz,
         highlight: {},
         activeBucket: null,
-        msg: 'key 또는 value가 올바르지 않습니다',
+        msg: valueStr === ''
+            ? 'value가 비어있음 -> null value는 incomingValueCheck에서 NullPointerException'
+            : 'key가 올바르지 않음 -> null key는 incomingKeyCheck에서 NullPointerException',
         tag: 'error'
       });
       return {steps, buckets: bk, capacity: cap, size: sz};
@@ -790,6 +826,7 @@
           tag: 'traverse'
         });
         if (e.key === key) {
+          const oldValue = e.value;
           e.value = valueStr;
           matched = true;
           steps.push({
@@ -798,7 +835,7 @@
             size: sz,
             highlight: {[e.id]: 'new'},
             activeBucket: idx,
-            msg: `동일 key(${key}) 발견 -> value만 교체(${valueStr}), size 변화 없음(덮어쓰기)`,
+            msg: `동일 key(${key}) 발견 -> oldValue(${oldValue}) 저장 후 value를 ${valueStr}(으)로 교체, size 변화 없음(덮어쓰기) -> put() 반환값: ${oldValue}`,
             tag: 'done'
           });
           break;
@@ -830,11 +867,12 @@
         size: newSize,
         highlight: {},
         activeBucket: null,
-        msg: `size++ -> size=${newSize}, load factor=${lf.toFixed(2)} (임계치 ${LOAD_FACTOR})`,
+        msg: `size++ -> size=${newSize}, load factor=${lf.toFixed(
+            2)} (임계치 ${LOAD_FACTOR}), 새 key이므로 put() 반환값: null`,
         tag: 'done'
       });
 
-      if (lf >= LOAD_FACTOR) {
+      if (newSize >= newCapacity * LOAD_FACTOR) {
         const oldCapacity = newCapacity;
         newCapacity = newCapacity * 2;
         steps.push({
@@ -843,8 +881,8 @@
           size: newSize,
           highlight: {},
           activeBucket: null,
-          msg: `load factor(${lf.toFixed(
-              2)}) >= ${LOAD_FACTOR} -> resize 시작 (capacity ${oldCapacity} -> ${newCapacity})`,
+          msg: `size(${newSize}) >= capacity * LOAD_FACTOR(${oldCapacity} * ${LOAD_FACTOR} = ${oldCapacity
+          * LOAD_FACTOR}) -> resize 시작 (capacity ${oldCapacity} -> ${newCapacity})`,
           tag: 'resize'
         });
 
@@ -852,7 +890,8 @@
         work.forEach(chainArr => {
           chainArr.forEach(e => {
             const ni = hashIdx(e.key, newCapacity);
-            newBuckets[ni].push({id: e.id, key: e.key, value: e.value});
+            // head 삽입: curEntry.next = newBucket[idx]; newBucket[idx] = curEntry
+            newBuckets[ni].unshift({id: e.id, key: e.key, value: e.value});
           });
         });
         steps.push({
@@ -861,7 +900,7 @@
           size: newSize,
           highlight: {},
           activeBucket: null,
-          msg: `재해싱 완료 -> 모든 Entry를 새 buckets(capacity=${newCapacity})에 재배치`,
+          msg: `재해싱 완료 -> 모든 Entry를 새 buckets(capacity=${newCapacity})에 head 삽입으로 재배치 (체인 내 순서 역전), put() 반환값: null`,
           tag: 'done'
         });
         return {steps, buckets: newBuckets, capacity: newCapacity, size: newSize};
@@ -879,7 +918,7 @@
         size: sz,
         highlight: {},
         activeBucket: null,
-        msg: 'key가 올바르지 않습니다',
+        msg: 'key가 올바르지 않음 -> null key는 incomingKeyCheck에서 NullPointerException',
         tag: 'error'
       });
       return {steps, buckets: bk, capacity: cap, size: sz};
@@ -916,7 +955,7 @@
           size: sz,
           highlight: {[e.id]: 'target'},
           activeBucket: idx,
-          msg: `값(${key}) 발견 -> get(${key}) = "${e.value}" 반환`,
+          msg: `key(${key}) 발견 -> get(${key}) = ${e.value} 반환`,
           tag: 'done'
         });
         break;
@@ -940,7 +979,7 @@
         size: sz,
         highlight: {},
         activeBucket: null,
-        msg: 'key가 올바르지 않습니다',
+        msg: 'key가 올바르지 않음 -> null key는 incomingKeyCheck에서 NullPointerException',
         tag: 'error'
       });
       return {steps, buckets: bk, capacity: cap, size: sz};
@@ -996,7 +1035,7 @@
         size: sz,
         highlight: {},
         activeBucket: null,
-        msg: 'key가 올바르지 않습니다',
+        msg: 'key가 올바르지 않음 -> null key는 incomingKeyCheck에서 NullPointerException',
         tag: 'error'
       });
       return {steps, buckets: bk, capacity: cap, size: sz};
@@ -1051,11 +1090,16 @@
     const linkMsg = foundIdx === 0
         ? `대상이 체인의 첫 노드(prevEntry==null) -> bucket[${idx}] = entry.next로 갱신`
         : `prevEntry.next = entry.next 로 링크 스킵 (연결리스트 중간/끝 삭제와 동일)`;
-    chain.splice(foundIdx, 1);
+    const removed = chain.splice(foundIdx, 1)[0];
     const newSize = sz - 1;
     steps.push({
-      buckets: cloneBuckets(work), capacity: cap, size: newSize, highlight: {}, activeBucket: idx,
-      msg: `${linkMsg} -> size-- (size=${newSize})`, tag: 'done'
+      buckets: cloneBuckets(work),
+      capacity: cap,
+      size: newSize,
+      highlight: {},
+      activeBucket: idx,
+      msg: `${linkMsg} -> 삭제된 Entry의 next = null 정리, size-- (size=${newSize}) -> 삭제된 value(${removed.value}) 반환`,
+      tag: 'done'
     });
     return {steps, buckets: work, capacity: cap, size: newSize};
   }

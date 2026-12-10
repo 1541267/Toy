@@ -4,14 +4,14 @@ package Study.DataStructure.Code;
 - 해시테이블 (Hash Table): key를 인덱스로 직접 변환(계산)하여 O(1) 평균 접근을 달성하는 구조, 연결리스트 사용
   - 핵심 아이디어: BST가 비교하며 찾아가는 방식(O(log n))이라면, 해시테이블은 계산해서 바로 도착하는 방식(O(1) 평균)
   - 연산: put(k,v) & get(k) & remove(k) & containsKey(k) -> 평균 O(1), 최악 O(n) (모든 키가 한 버킷에 몰릴 때)
-  - Queue로도 구현이 가능 하나 queue는 enqueue(), dequeue() 사용해 HashMap의 특정 key를 사용한 put(), remove()와 맞지 않음
+  - 버킷의 체인을 Queue로 구현하는 것도 가능하나, Queue는 enqueue(), dequeue()만 제공해 특정 key를 지정하는 put(), remove()와 맞지 않음
 
   - 해시 함수 (Hash Function)
     -> index = hash(key) % capacity 형태로 key를 버킷 인덱스로 변환
     -> 좋은 해시 함수 조건: 결정적(같은 key -> 같은 해시값), 균등 분포(충돌 최소화), O(1) 계산
     -> key가 null이면 hashCode() 호출 자체가 NPE
     -> key.hashCode()는 음수가 나올 수 있음 -> 일반 % 연산자는 음수를 그대로 반환하므로 배열 인덱스로 사용 불가
-    --> Math.floorMod(key.hashCode(), capacity) 사용: 두 번째 인자가 양수면 결과가 항상 0 ~ capacity 범위 보장
+    --> Math.floorMod(key.hashCode(), capacity) 사용: 두 번째 인자가 양수면 결과가 항상 0 ~ capacity-1 범위 보장
 
   - 충돌(Collision): 비둘기집 원리에 의해 서로 다른 key가 같은 인덱스로 매핑되는 상황은 필연적으로 발생
     -> 충돌 해결 전략이 해시테이블 구현의 핵심 설계 포인트
@@ -21,16 +21,22 @@ package Study.DataStructure.Code;
     -> 버킷 배열은 동적 배열처럼 resize 대상, 각 버킷 내부는 단일 연결리스트 구조(Entry.next)
     -> put(): 버킷이 비어있으면 새 Entry 삽입 / 비어있지 않으면 체인 순회하며 동일 key 존재 여부 확인
       --> 동일 key 존재 시 value만 교체 (덮어쓰기), 없으면 체인 끝에 새 Entry 연결
+      --> 기존 key가 있으면 이전 value를 반환, 새 key면 null 반환 (덮어쓰기 여부를 반환값으로 확인 가능)
       --> key 비교는 ==이 아닌 .equals() 사용 (참조 동일성이 아닌 논리적 동일성 비교가 목적)
     -> get()/containsKey(): 버킷 접근 후 체인을 순회하며 key.equals() 비교
     -> remove(): 체인에서 대상 Entry를 찾아 이전 노드(prevEntry)의 next를 대상의 next로 연결(링크 스킵)
       --> 대상이 체인의 첫 노드(prevEntry == null)인 경우 bucket[idx] 자체를 갱신해야 함 (연결리스트 head 삭제와 동일 로직)
+      --> 삭제된 Entry의 next를 null로 끊어 정리 (동작에는 영향 없지만 삭제된 노드가 다른 노드를 불필요하게 참조하지 않도록)
+    -> null 정책: key, value 모두 null이면 NullPointerException
+      --> Java HashMap은 null key를 허용하지만, Hashtable과 ConcurrentHashMap은 key, value 둘 다 거부
+      --> value가 null을 허용하면 get()이 null일 때 키가 없는 건지 값이 null인 건지 구분 불가 -> 구분하려면 containsKey가 필요해짐
     -> 장점: 구현이 직관적, load factor가 높아져도 성능 저하가 완만함
     -> 단점: 포인터(next) 오버헤드, 체인이 길어지면 캐시 비친화적(연결리스트 특성)
 
   - Load Factor & Resize (재해싱)
     -> load factor = size / capacity, 임계치(LOAD_FACTOR = 0.75) 이상이면 resize 수행
     -> capacity가 바뀌면 hash(key) % capacity 결과 자체가 달라지므로, 기존 모든 Entry를 새 배열에 재삽입(재해싱) 필요
+    -> 재배치 시 Entry 객체를 새로 만들지 않고 기존 Entry의 next만 바꿔 새 버킷에 연결 (head 삽입)
     -> put()으로 size가 늘어날 때만 체크
     -> 비용: resize 발생 시 O(n), 발생 빈도가 점점 줄어들어 amortized O(1) (동적 배열 resize와 동일한 근거)
     -> load factor를 너무 높게 두면 충돌 증가로 성능 저하, 너무 낮게 두면 메모리 낭비 -> 트레이드오프
@@ -48,14 +54,21 @@ package Study.DataStructure.Code;
     - 체이닝: 삽입/삭제가 빈번, load factor가 높아질 가능성이 있는 경우, 구현 단순성 중시
     - 개방주소법: 메모리 효율/캐시 성능이 중요, load factor를 낮게 유지 가능한 경우
 
-  - 체이닝(Chaining) 삽입 위치: Head vs Tail(구현된 코드)
+  - 체이닝(Chaining) 삽입 위치: Head vs Tail
     -> Head 삽입: 새 Entry를 버킷의 맨 앞에 꽂고, 기존 체인 전체를 그 뒤에 연결
       --> newEntry.next = bucket[idx]; bucket[idx] = newEntry;
       --> 삽입 자체는 순회 없이 O(1) (단, 이미 있는 key인지 확인하는 탐색은 별도로 필요 -> 그 부분은 여전히 체인 길이만큼 순회)
       --> 체인 내 순서가 삽입 역순이 됨(최근 삽입이 항상 맨 앞)
-    -> Tail 삽입 (현재 구현 방식): 체인 끝(next == null)까지 순회 후 새 Entry 연결
+    -> Tail 삽입: 체인 끝(next == null)까지 순회 후 새 Entry 연결
       --> 삽입 위치를 찾기 위해 O(체인 길이) 순회 필요
       --> 체인 내 순서가 삽입 순서 그대로 유지됨
+
+    -> 현재 구현은 put은 tail 삽입, resize 재배치는 head 삽입을 혼용
+      --> resize 재배치 대상은 이미 key 중복이 없음이 보장된 Entry들이라 key 존재 확인 탐색이 필요 없음 -> head 삽입이면 순회 없이 진짜 O(1)
+      --> 기존 tail 삽입 재배치는 새 버킷의 체인 끝까지 매번 순회하므로 체인이 길면 O(L^2)
+      --> 대신 재배치 후 체인 내 순서가 역전됨 (HashMap은 원래 순서를 보장하지 않는 자료구조라 문제 없음)
+      --> 따라서 put 기준 삽입 순서 유지는 resize가 일어나기 전까지만 성립
+      --> 단일 스레드에서는 head 삽입 재배치가 안전, Java 7의 순환 참조 버그는 멀티스레드 동시 resize에서 발생
 
     -> 실제 Java HashMap의 선택: Java 7까지는 head 삽입 -> Java 8부터 tail 삽입으로 변경
       --> 이유: head 삽입 방식은 멀티스레드 환경에서 resize(재해싱) 도중 동시 접근 시 체인에 순환 참조(cycle)가 생겨 무한루프에 빠지는 유명한 버그가 있었음
@@ -63,22 +76,20 @@ package Study.DataStructure.Code;
       --> 단일 스레드 기준 순수 성능만 보면 head가 유리하지만 실무 HashMap은 안전성/예측가능성을 우선시해 tail을 선택
     -> Java 8의 실질적 성능 개선은 head/tail이 아니라 트리화(Treeify)에서 옴
       --> 한 버킷의 체인 길이가 8개 이상이 되면 연결리스트 -> 레드-블랙 트리로 변환 (O(n) -> O(log n))
+      --> 단, 테이블 capacity가 64 미만이면 트리화 대신 resize를 먼저 수행 (MIN_TREEIFY_CAPACITY = 64)
       --> 원소 수가 6개 이하로 줄어들면 다시 연결리스트로 되돌림(untreeify)
 
   - 실무 연결
     -> Java HashMap: 체이닝 기반, load factor 기본값 0.75
     -> JDK 8+: 한 버킷의 체인이 임계 길이(8개) 이상으로 길어지면 연결리스트 -> 레드-블랙 트리로 변환 (O(n) -> O(log n) 방어, 해시 공격(hash flooding) 대비)
+    -> Java HashMap은 capacity를 항상 2의 거듭제곱으로 유지해 % 대신 비트 AND((n-1) & hash)로 인덱스를 계산하고, 해시 상위 비트를 섞어(h ^ (h >>> 16)) 충돌을 줄임
+      --> 현재 구현은 floorMod로 임의의 capacity를 허용하는 단순화된 방식
     -> HashSet은 내부적으로 HashMap<E, Object>를 감싸 구현 (value 자리를 더미 값으로 고정)
 */
 
 public class _7_1_Chaining_Based_HashMap {
 
   static class ChainingBasedHashMap<K, V> {
-
-    private Entry<K, V>[] bucket;
-    private int size;
-    private int capacity;
-    private static final double LOAD_FACTOR = 0.75;
 
     static class Entry<K, V> {
 
@@ -93,25 +104,29 @@ public class _7_1_Chaining_Based_HashMap {
       }
     }
 
+    private Entry<K, V>[] bucket;
+    private int size = 0;
+    private int capacity;
+    private static final double LOAD_FACTOR = 0.75;
+
+    public ChainingBasedHashMap() {this(16);}
+
     @SuppressWarnings("unchecked")
-    public ChainingBasedHashMap() {
-      this.capacity = 16;
-      this.size = 0;
+    public ChainingBasedHashMap(int capacity) {
+      if (capacity <= 0) {throw new IllegalArgumentException("생성자 Capacity가 0 이하");}
+      this.capacity = capacity;
 
       // 동일, 스타일, 가독/명시성 차이
       // this.bucket = new Entry[capacity];
       this.bucket = (Entry<K, V>[]) new Entry[capacity];
     }
 
-    @SuppressWarnings("unchecked")
-    public ChainingBasedHashMap(int capacity) {
-      if (capacity <= 0) {throw new IllegalArgumentException("생성자 Capacity가 0 이하");}
-      this.capacity = capacity;
-      this.size = 0;
-      this.bucket = (Entry<K, V>[]) new Entry[capacity];
-    }
+    public int size() {return size;}
 
-    public void put(K incomingKey, V inComingValue) {
+    public boolean isEmpty() {return size == 0;}
+
+    public V put(K incomingKey, V inComingValue) {
+      incomingValueCheck(inComingValue);
 
       int hashedIdx = hash(incomingKey);
 
@@ -119,6 +134,7 @@ public class _7_1_Chaining_Based_HashMap {
 
       // 추가가 되었을 때만 resize() 할 플래그
       boolean isAdded = false;
+      V oldValue = null;
 
       if (entry == null) {
         bucket[hashedIdx] = new Entry<>(incomingKey, inComingValue);
@@ -127,6 +143,7 @@ public class _7_1_Chaining_Based_HashMap {
 
         while (true) {
           if (entry.key.equals(incomingKey)) {
+            oldValue = entry.value;
             entry.value = inComingValue;
             break;
           }
@@ -143,6 +160,7 @@ public class _7_1_Chaining_Based_HashMap {
         size++;
         resize();
       }
+      return oldValue;
     }
 
     public V get(K incomingKey) {
@@ -183,10 +201,10 @@ public class _7_1_Chaining_Based_HashMap {
           if (prevEntry != null) {
             prevEntry.next = entry.next;
           } else {
-
             // 시작 지점
             bucket[hashedIdx] = entry.next;
           }
+          entry.next = null;
           size--;
           return value;
         }
@@ -218,17 +236,13 @@ public class _7_1_Chaining_Based_HashMap {
       return false;
     }
 
-    public int size() {return size;}
-
     // key -> 버킷 인덱스로 변환
     private int hash(K incomingKey) {
-      if (incomingKey == null) {
-        throw new NullPointerException("해싱 할 key가 null");
-      }
+      incomingKeyCheck(incomingKey);
 
       // 나눗셈의 나머지를 반환하는 floorMod
       // hashCode()가 음수를 반환하는 경우가 있어 일반 % 연산자 사용 시 사용불가
-      // Math.floorMod() 의 두 번쨰 인자가 양수면 결과는 항상 0 ~ capacity
+      // Math.floorMod() 의 두 번째 인자가 양수면 결과는 항상 0 ~ (capacity - 1)
       return Math.floorMod(incomingKey.hashCode(), capacity);
     }
 
@@ -236,40 +250,53 @@ public class _7_1_Chaining_Based_HashMap {
     @SuppressWarnings("unchecked")
     private void resize() {
 
-      if (Double.compare((double) size / capacity, LOAD_FACTOR) >= 0) {
+      if (size >= capacity * LOAD_FACTOR) {
         capacity *= 2;
 
         Entry<K, V>[] newBucket = (Entry<K, V>[]) new Entry[capacity];
 
         for (Entry<K, V> curEntry : bucket) {
 
-          if (curEntry == null) {continue;}
-
           while (curEntry != null) {
-            K curKey = curEntry.key;
-
             Entry<K, V> nextEntry = curEntry.next;
-            curEntry.next = null;
 
-            int newHashedIdx = hash(curKey);
+            int newHashedIdx = hash(curEntry.key);
 
-            if (newBucket[newHashedIdx] == null) {
-              newBucket[newHashedIdx] = curEntry;
-            } else {
-              Entry<K, V> newBucketEntry = newBucket[newHashedIdx];
-              while (true) {
-                if (newBucketEntry.next == null) {
-                  newBucketEntry.next = curEntry;
-                  break;
-                } else {
-                  newBucketEntry = newBucketEntry.next;
-                }
-              }
-            }
+            //  재배치 head 삽입
+            curEntry.next = newBucket[newHashedIdx];
+            newBucket[newHashedIdx] = curEntry;
+
+            // 기존 코드, 재배치 tail 삽입(순서 보존)
+            // hashMap 은 순서를 보존하지 않기 때문에 위의 head 삽입 사용
+            // if (newBucket[newHashedIdx] == null) {
+            //   newBucket[newHashedIdx] = curEntry;
+            // } else {
+            //   Entry<K, V> newBucketEntry = newBucket[newHashedIdx];
+            //   while (true) {
+            //     if (newBucketEntry.next == null) {
+            //       newBucketEntry.next = curEntry;
+            //       break;
+            //     } else {
+            //       newBucketEntry = newBucketEntry.next;
+            //     }
+            //   }
+            // }
             curEntry = nextEntry;
           }
         }
         this.bucket = newBucket;
+      }
+    }
+
+    private void incomingKeyCheck(K key) {
+      if (key == null) {
+        throw new NullPointerException("key is null");
+      }
+    }
+
+    private void incomingValueCheck(V value) {
+      if (value == null) {
+        throw new NullPointerException("value is null");
       }
     }
   }
@@ -285,5 +312,4 @@ public class _7_1_Chaining_Based_HashMap {
     System.out.println(map.get(5)); // B
     System.out.println(map.get(9)); // C
   }
-
 }
