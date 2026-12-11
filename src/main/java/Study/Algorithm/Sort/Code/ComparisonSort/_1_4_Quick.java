@@ -1,4 +1,4 @@
-package Study.Algorithm.Sort.Code.ComparsionSort;
+package Study.Algorithm.Sort.Code.ComparisonSort;
 
 // 퀵(피벗)정렬: 분할 정복(Divide And Conquer) : 문제를 작은 2개의 문제로 분리 하고 각각 해결
 // 불안정 정렬, 다른 원소와의 비교만으로 정렬을 수행, Merge와 달리 배열을 비균등하게 분할

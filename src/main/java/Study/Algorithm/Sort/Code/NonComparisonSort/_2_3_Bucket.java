@@ -1,4 +1,4 @@
-package Study.Algorithm.Sort.Code.NonComparsionSort;
+package Study.Algorithm.Sort.Code.NonComparisonSort;
 
 // 버킷 정렬: 데이터를 여러 개의 버킷으로 분산 후 각 버킷 내부에서 정렬을 수행, 버킷을 순서대로 합침
 // 시간 복잡도 best & avg = O(n + k), k = 버킷 개수

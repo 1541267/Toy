@@ -1,4 +1,4 @@
-package Study.Algorithm.Sort.Code.ComparsionSort;
+package Study.Algorithm.Sort.Code.ComparisonSort;
 
 // 거품 정렬: 서로 인접한 원소를 대소비교, 1회전 시 가장 큰 값이 맨 뒤, 최대값 순서대로 정렬
 // 시간복잡도: Best(정렬 돼있는 경우) O(n), Worst, Avg = O(n^2), 공간복잡도: 주어진 배열 안에서 교환(Swap) O(1)

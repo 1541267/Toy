@@ -1,4 +1,4 @@
-package Study.Algorithm.Sort.Code.ComparsionSort;
+package Study.Algorithm.Sort.Code.ComparisonSort;
 
 // 힙 정렬: 완전 이진 트리 형태의 Heap(힙) 자료구조를 이용한 정렬 방식
 // 시간 복잡도: Best: O(n log n), Worst: O(n log n), Avg: O(n log n)

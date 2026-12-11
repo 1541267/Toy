@@ -1,6 +1,6 @@
-package Study.Algorithm.Sort.Code.NonComparsionSort;
+package Study.Algorithm.Sort.Code.NonComparisonSort;
 
-// _1_~ 방법들은 Comparsion Sort, 이를 모두 정렬하는 가짓수는 n!
+// _1_~ 방법들은 Comparison Sort, 이를 모두 정렬하는 가짓수는 n!
 // 정렬을 통해 생기는 트리의 말단 노드가 n! 이상의 노드를 갖기 위해선 2^h >= n!을 만족하는 h를 가져야 하고
 // 이 식은 h > O(n log n) -> h는 트리의 높이 (Comparison Sort의 시간 복잡도) -> 이 O(n log n)을 줄이기 위해선 Comparison을 하지 않는 것
 
