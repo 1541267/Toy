@@ -217,18 +217,18 @@ public class _6_HeapTestCode {
 
           // Integer 캐시 범위(-128~127) 를 넘는 값: == 비교 버그 확인
           Heap<Integer> p = heapOf(Heap.HeapType.MAX, 1000, 2000, 1000, 3000);
-          check(p.contains(Integer.valueOf(1000)), "regression: contains(큰 Integer) — equals 로 비교해야 함");
-          check(p.removeValue(Integer.valueOf(2000)), "regression: removeValue(큰 Integer) 2000");
-          check(p.removeValue(Integer.valueOf(1000)), "regression: removeValue(큰 Integer) 1000 첫 번째");
-          check(p.removeValue(Integer.valueOf(1000)), "regression: removeValue(큰 Integer) 1000 두 번째");
-          check(!p.removeValue(Integer.valueOf(1000)), "regression: removeValue(큰 Integer) 1000 세 번째는 없음");
+          check(p.contains(1000), "regression: contains(큰 Integer) — equals 로 비교해야 함");
+          check(p.removeValue(2000), "regression: removeValue(큰 Integer) 2000");
+          check(p.removeValue(1000), "regression: removeValue(큰 Integer) 1000 첫 번째");
+          check(p.removeValue(1000), "regression: removeValue(큰 Integer) 1000 두 번째");
+          check(!p.removeValue(1000), "regression: removeValue(큰 Integer) 1000 세 번째는 없음");
           check(p.size() == 1 && Objects.equals(p.peek(), 3000), "regression: 큰 Integer 삭제 후 상태");
 
           // 우선순위가 같으면 swap 하지 않음: 1000 이상의 Integer 는 값이 같아도 인스턴스가 달라서 == 로 위치를 확인할 수 있음
           for (Heap.HeapType type : TYPES) {
-            Integer t1 = Integer.valueOf(1000);
-            Integer t2 = Integer.valueOf(1000);
-            Integer t3 = Integer.valueOf(1000);
+            Integer t1 = 1000;
+            Integer t2 = 1000;
+            Integer t3 = 1000;
             Heap<Integer> tie = new Heap<>(type);
             tie.insert(t1);
             tie.insert(t2);
@@ -340,7 +340,6 @@ public class _6_HeapTestCode {
 
         // n 0~7 의 모든 순열로 만든 힙(insert / buildHeap 두 방식)에서, 모든 값(+ 존재하지 않는 값 5) 을 removeValue.
         // 루트 삭제 / 마지막 원소 삭제 / 중간 삭제(siftUp 이 필요한 경우, siftDown 이 필요한 경우) 가 전부 포함됨
-        @SuppressWarnings("all")
         static void testExhaustiveRemove() {
           for (Heap.HeapType type : TYPES) {
             for (int n = 0; n <= 7; n++) {
@@ -353,7 +352,7 @@ public class _6_HeapTestCode {
                     PriorityQueue<Integer> ref = newRef(type);
                     Heap<Integer> mine = (mode == 0) ? newByInsert(type, p, ref) : newByBuild(type, p, ref);
 
-                    boolean expected = ref.remove(Integer.valueOf(target));
+                    boolean expected = ref.remove(target);
                     boolean actual = mine.removeValue(target);
                     check(expected == actual, where + ": 반환값 기대=" + expected + ", 실제=" + actual);
                     verifyAll(mine, ref, where);
@@ -377,7 +376,6 @@ public class _6_HeapTestCode {
         }
 
         // removeValue 를 연속 2번: 첫 삭제가 남긴 잘못된 상태가 두 번째 삭제에서 드러나는 버그 확인 (a == b 면 두 번째는 없는 값)
-        @SuppressWarnings("all")
         static void testExhaustivePairs() {
           for (Heap.HeapType type : TYPES) {
             for (int n = 0; n <= 6; n++) {
@@ -389,10 +387,10 @@ public class _6_HeapTestCode {
                     PriorityQueue<Integer> ref = newRef(type);
                     Heap<Integer> mine = newByInsert(type, p, ref);
 
-                    boolean e1 = ref.remove(Integer.valueOf(10 + a));
+                    boolean e1 = ref.remove(10 + a);
                     boolean a1 = mine.removeValue(10 + a);
                     check(e1 == a1, where + ": 첫 반환값");
-                    boolean e2 = ref.remove(Integer.valueOf(10 + b));
+                    boolean e2 = ref.remove(10 + b);
                     boolean a2 = mine.removeValue(10 + b);
                     check(e2 == a2, where + ": 둘째 반환값 기대=" + e2 + ", 실제=" + a2);
                     verifyAll(mine, ref, where);
@@ -405,7 +403,6 @@ public class _6_HeapTestCode {
 
         // insert(1~3) / remove() / removeValue(1~3) 7종 연산의 길이 6 모든 조합 (7^6 가지). 빈 힙에서의 remove 도 포함.
         // (앞 연산이 남긴 잘못된 내부 상태가 뒤 연산에서 드러나는 버그 확인)
-        @SuppressWarnings("all")
         static void testExhaustiveSequences() {
           int len = 6;
           int total = 1;
@@ -431,14 +428,14 @@ public class _6_HeapTestCode {
                   ref.add(op + 1);
                 } else if (op == 3) {
                   if (ref.isEmpty()) {
-                    expectThrows(EMPTY_EXCEPTION, () -> mine.remove(), where + ": 빈 힙 remove");
+                    expectThrows(EMPTY_EXCEPTION, mine::remove, where + ": 빈 힙 remove");
                   } else {
                     Integer expected = ref.poll();
                     Integer actual = mine.remove();
                     check(Objects.equals(expected, actual), where + ": remove 반환값 기대=" + expected + ", 실제=" + actual);
                   }
                 } else {
-                  boolean expected = ref.remove(Integer.valueOf(op - 3));
+                  boolean expected = ref.remove(op - 3);
                   boolean actual = mine.removeValue(op - 3);
                   check(expected == actual, where + ": removeValue 반환값 기대=" + expected + ", 실제=" + actual);
                 }
@@ -450,7 +447,6 @@ public class _6_HeapTestCode {
         }
 
         // PriorityQueue 와 결과를 비교하는 랜덤 테스트 (seed 고정 → 항상 같은 결과로 재현 가능)
-        @SuppressWarnings("all")
         static void testRandom() {
           Random r = new Random(1);
           int[] ranges = {3, 10, 100, 100_000};                       // 값 범위가 좁을수록 중복이 많아짐
@@ -492,7 +488,7 @@ public class _6_HeapTestCode {
                   case 3 -> {                                         // peek (빈 힙이면 예외)
                     log.add("peek");
                     if (ref.isEmpty()) {
-                      expectThrows(EMPTY_EXCEPTION, () -> mine.peek(), "peek: 빈 힙");
+                      expectThrows(EMPTY_EXCEPTION, mine::peek, "peek: 빈 힙");
                     } else {
                       Integer expected = ref.peek();
                       Integer actual = mine.peek();
@@ -502,7 +498,7 @@ public class _6_HeapTestCode {
                   case 4, 5 -> {                                      // remove (빈 힙이면 예외)
                     log.add("remove");
                     if (ref.isEmpty()) {
-                      expectThrows(EMPTY_EXCEPTION, () -> mine.remove(), "remove: 빈 힙");
+                      expectThrows(EMPTY_EXCEPTION, mine::remove, "remove: 빈 힙");
                     } else {
                       Integer expected = ref.poll();
                       Integer actual = mine.remove();
@@ -521,7 +517,7 @@ public class _6_HeapTestCode {
                   }
                   case 7 -> {                                         // removeValue: 있을 수도 없을 수도 있는 값
                     log.add("removeValue?(" + v + ")");
-                    boolean expected = ref.remove(Integer.valueOf(v));
+                    boolean expected = ref.remove(v);
                     boolean actual = mine.removeValue(v);
                     check(expected == actual, "removeValue(임의 값) 반환값: 기대=" + expected + ", 실제=" + actual);
                   }
@@ -543,8 +539,9 @@ public class _6_HeapTestCode {
                 }
               }
             } catch (AssertionError | RuntimeException e) {
-              throw new AssertionError("[trial=" + t + ", " + type + ", 값 범위=" + range + ", 연산 " + log.size() + "개 실행] 원인: " + e
-                  + " | 마지막 연산: " + recent(log) + " | heap 상태: " + mine.arr, e);
+              throw new AssertionError(
+                  "[trial=" + t + ", " + type + ", 값 범위=" + range + ", 연산 " + log.size() + "개 실행] 원인: " + e + " | 마지막 연산: " + recent(log)
+                      + " | heap 상태: " + mine.arr, e);
             }
           }
         }
@@ -756,8 +753,8 @@ public class _6_HeapTestCode {
           checkStructure(mine, where);
 
           if (ref.isEmpty()) {
-            expectThrows(EMPTY_EXCEPTION, () -> mine.peek(), where + ": 빈 힙 peek");
-            check(mine.size() == 0, where + ": 빈 힙 예외 후 size");
+            expectThrows(EMPTY_EXCEPTION, mine::peek, where + ": 빈 힙 peek");
+            check(mine.isEmpty(), where + ": 빈 힙 예외 후 size");
           } else {
             Integer expected = ref.peek();
             Integer actual = mine.peek();
@@ -814,18 +811,17 @@ public class _6_HeapTestCode {
         }
 
         // 빈 힙은 peek / remove 가 예외여야 하고, removeValue / contains 는 false, 실패한 연산이 상태를 바꾸면 안 됨 (여러 번 반복)
-        @SuppressWarnings("all")
         static void checkEmpty(Heap<Integer> mine, String where) {
           check(mine.isEmpty(), where + ": isEmpty");
-          check(mine.size() == 0, where + ": size");
+          check(mine.isEmpty(), where + ": size");
           for (int i = 0; i < 3; i++) {
-            expectThrows(EMPTY_EXCEPTION, () -> mine.peek(), where + ": 빈 힙 peek");
-            expectThrows(EMPTY_EXCEPTION, () -> mine.remove(), where + ": 빈 힙 remove");
+            expectThrows(EMPTY_EXCEPTION, mine::peek, where + ": 빈 힙 peek");
+            expectThrows(EMPTY_EXCEPTION, mine::remove, where + ": 빈 힙 remove");
             check(!mine.removeValue(1), where + ": 빈 힙 removeValue 는 false");
             check(!mine.contains(1), where + ": 빈 힙 contains 는 false");
           }
           check(mine.isEmpty(), where + ": 예외 발생 후 isEmpty");
-          check(mine.size() == 0, where + ": 예외 발생 후 size 가 변함");
+          check(mine.isEmpty(), where + ": 예외 발생 후 size 가 변함");
           check(mine.arr.isEmpty(), where + ": 내부 배열이 비어 있어야 함");
         }
 
@@ -840,7 +836,7 @@ public class _6_HeapTestCode {
             }
             verify(mine, ref, where);
           }
-          check(mine.isEmpty() && mine.size() == 0 && mine.arr.isEmpty(), where + ": 전부 remove 후 비어 있어야 함");
+          check(mine.isEmpty() && mine.isEmpty() && mine.arr.isEmpty(), where + ": 전부 remove 후 비어 있어야 함");
         }
 
         // 큰 데이터용: 정렬된 배열(MAX 는 내림차순, MIN 은 오름차순) 순서대로 나오는지 확인
@@ -861,6 +857,7 @@ public class _6_HeapTestCode {
           return String.join(", ", log.subList(Math.max(0, log.size() - 8), log.size()));
         }
 
+        @SuppressWarnings("all")
         static void expectThrows(Class<? extends RuntimeException> type, Runnable action, String msg) {
           try {
             action.run();
@@ -875,25 +872,7 @@ public class _6_HeapTestCode {
 
         static void check(boolean cond, String msg) {
           if (!cond) {throw new AssertionError(msg);}
-        }String recent(List<String> log) {
-                  return String.join(", ", log.subList(Math.max(0, log.size() - 8), log.size()));
-                }
-
-                static void expectThrows(Class<? extends RuntimeException> type, Runnable action, String msg) {
-                  try {
-                    action.run();
-                  } catch (RuntimeException e) {
-                    if (type.isInstance(e)) {
-                      return;
-                    }
-                    throw new AssertionError(msg + ": 기대 예외=" + type.getSimpleName() + ", 실제=" + e, e);
-                  }
-                  throw new AssertionError(msg + ": 예외가 발생하지 않음");
-                }
-
-                static void check(boolean cond, String msg) {
-                  if (!cond) {throw new AssertionError(msg);}
-                }
+        }
         """);
   }
 }

@@ -4,6 +4,7 @@ public class _2_SinglyLinkedListTestCode {
 
   public static void main(String[] args) {
     System.out.println("""
+
         public static void main(String[] args) {
           testEmpty();            // 빈 리스트
           testExhaustiveSmall();  // 작은 크기에서 모든 위치의 삽입/삭제/수정 (전수 검사)
@@ -14,11 +15,10 @@ public class _2_SinglyLinkedListTestCode {
 
         // ---------- 시나리오 테스트 ----------
 
-        @SuppressWarnings("all")
         static void testEmpty() {
           _2_SinglyLinkedList.SinglyLinkedList<Integer> list = new SinglyLinkedList<>();
           check(list.isEmpty(), "empty: isEmpty");
-          check(list.size() == 0, "empty: size");
+          check(list.isEmpty(), "empty: size");
           check(list.head == null && list.tail == null, "empty: head/tail 은 null 이어야 함");
           checkBounds(list, 0, "empty");
           checkStructure(list, "empty");
@@ -26,7 +26,6 @@ public class _2_SinglyLinkedListTestCode {
 
         // n 0~12 에서 모든 위치에 대해 연산을 검사한다.
         // head 삭제 / tail 삭제 / 마지막 1개 삭제 / 빈 리스트에 삽입 / 맨 뒤 삽입 등 경계가 전부 포함됨
-        @SuppressWarnings("all")
         static void testExhaustiveSmall() {
           for (int n = 0; n <= 12; n++) {
             String base = "n=" + n;
@@ -58,7 +57,7 @@ public class _2_SinglyLinkedListTestCode {
               ref.add(97);
               verify(mine, ref, base + " remove(" + idx + ") 후 add(97)");
               mine.add(0, 96);
-              ref.add(0, 96);
+              ref.addFirst(96);
               verify(mine, ref, base + " remove(" + idx + ") 후 add(0,96)");
               checkBounds(mine, ref.size(), base + " remove(" + idx + ") 후");
 
@@ -88,7 +87,7 @@ public class _2_SinglyLinkedListTestCode {
               ref.add(1);
               verify(mine, ref, base + " 전부 삭제 후 add(1) mode=" + mode);
               mine.add(0, 2);
-              ref.add(0, 2);
+              ref.addFirst(2);
               verify(mine, ref, base + " 전부 삭제 후 add(0,2) mode=" + mode);
               mine.add(3);
               ref.add(3);
@@ -100,7 +99,6 @@ public class _2_SinglyLinkedListTestCode {
         }
 
         // ArrayList 와 결과를 비교하는 랜덤 테스트 (seed 고정 → 항상 같은 결과로 재현 가능)
-        @SuppressWarnings("all")
         static void testRandom() {
           Random r = new Random(1);
 
@@ -136,7 +134,7 @@ public class _2_SinglyLinkedListTestCode {
                   case 2 -> {                              // add(0, v) : 맨 앞 삽입
                     log.add("add(0," + v + ")");
                     mine.add(0, v);
-                    ref.add(0, v);
+                    ref.addFirst(v);
                   }
                   case 3 -> {                              // set
                     if (!ref.isEmpty()) {

@@ -109,10 +109,10 @@ public class _5_1_LinkedListBasedLinearQueueTestCode {
           LinkedListBasedLinearQueue<Integer> f = new LinkedListBasedLinearQueue<>();
           f.enqueue(1);
           f.dequeue();
-          expectThrows(EMPTY_EXCEPTION, () -> f.dequeue(), "regression: 빈 큐 dequeue 1회");
-          expectThrows(EMPTY_EXCEPTION, () -> f.dequeue(), "regression: 빈 큐 dequeue 2회");
-          expectThrows(EMPTY_EXCEPTION, () -> f.peek(), "regression: 빈 큐 peek");
-          check(f.size() == 0, "regression: 빈 큐 dequeue 실패 후 size (음수가 되면 안 됨)");
+          expectThrows(EMPTY_EXCEPTION, f::dequeue, "regression: 빈 큐 dequeue 1회");
+          expectThrows(EMPTY_EXCEPTION, f::dequeue, "regression: 빈 큐 dequeue 2회");
+          expectThrows(EMPTY_EXCEPTION, f::peek, "regression: 빈 큐 peek");
+          check(f.isEmpty(), "regression: 빈 큐 dequeue 실패 후 size (음수가 되면 안 됨)");
           check(f.isEmpty(), "regression: 빈 큐 dequeue 실패 후 isEmpty");
           f.enqueue(2);
           check(f.size() == 1, "regression: 실패 후 enqueue 의 size");
@@ -128,8 +128,8 @@ public class _5_1_LinkedListBasedLinearQueueTestCode {
 
           // 넣은 객체 그대로 (같은 인스턴스) 돌려줘야 함
           LinkedListBasedLinearQueue<String> h = new LinkedListBasedLinearQueue<>();
-          String x = new String("x");
-          String y = new String("y");
+          String x = "x";
+          String y = "y";
           h.enqueue(x);
           h.enqueue(y);
           check(h.peek() == x, "regression: peek 은 같은 인스턴스여야 함");
@@ -245,7 +245,6 @@ public class _5_1_LinkedListBasedLinearQueueTestCode {
 
         // 시작 크기 0~3 에서 enqueue / dequeue 길이 11 의 모든 조합 (2^11 가지). 빈 큐에서의 dequeue 도 포함.
         // (앞 연산이 남긴 잘못된 head / tail 상태가 뒤 연산에서 드러나는 버그 확인)
-        @SuppressWarnings("all")
         static void testExhaustiveSequences() {
           int len = 11;
 
@@ -264,7 +263,7 @@ public class _5_1_LinkedListBasedLinearQueueTestCode {
                   mine.enqueue(step + 100);
                   ref.addLast(step + 100);
                 } else if (ref.isEmpty()) {
-                  expectThrows(EMPTY_EXCEPTION, () -> mine.dequeue(), where + ": 빈 큐 dequeue");
+                  expectThrows(EMPTY_EXCEPTION, mine::dequeue, where + ": 빈 큐 dequeue");
                 } else {
                   Integer expected = ref.removeFirst();
                   Integer actual = mine.dequeue();
@@ -277,7 +276,6 @@ public class _5_1_LinkedListBasedLinearQueueTestCode {
         }
 
         // ArrayDeque 와 결과를 비교하는 랜덤 테스트 (seed 고정 → 항상 같은 결과로 재현 가능)
-        @SuppressWarnings("all")
         static void testRandom() {
           Random r = new Random(1);
 
@@ -307,7 +305,7 @@ public class _5_1_LinkedListBasedLinearQueueTestCode {
                   case 3 -> {                              // peek (빈 큐면 예외)
                     log.add("peek");
                     if (ref.isEmpty()) {
-                      expectThrows(EMPTY_EXCEPTION, () -> mine.peek(), "peek: 빈 큐");
+                      expectThrows(EMPTY_EXCEPTION, mine::peek, "peek: 빈 큐");
                     } else {
                       Integer expected = ref.peekFirst();
                       Integer actual = mine.peek();
@@ -317,7 +315,7 @@ public class _5_1_LinkedListBasedLinearQueueTestCode {
                   case 4, 5, 6 -> {                        // dequeue (빈 큐면 예외)
                     log.add("dequeue");
                     if (ref.isEmpty()) {
-                      expectThrows(EMPTY_EXCEPTION, () -> mine.dequeue(), "dequeue: 빈 큐");
+                      expectThrows(EMPTY_EXCEPTION, mine::dequeue, "dequeue: 빈 큐");
                     } else {
                       Integer expected = ref.removeFirst();
                       Integer actual = mine.dequeue();
@@ -363,7 +361,7 @@ public class _5_1_LinkedListBasedLinearQueueTestCode {
           }
           ms = (System.nanoTime() - start) / 1_000_000;
           check(ms < 1000, "dequeue " + n + "번에 " + ms + "ms: O(1) 이어야 함");
-          check(a.size() == 0, "large: 전부 dequeue 후 size");
+          check(a.isEmpty(), "large: 전부 dequeue 후 size");
           checkEmpty(a, "large 전부 dequeue 후");
 
           for (int i = 0; i < 1_000; i++) {            // 비워진 뒤 재사용
@@ -424,16 +422,15 @@ public class _5_1_LinkedListBasedLinearQueueTestCode {
         }
 
         // size, isEmpty, peek(또는 빈 큐의 예외), 내부 연결 구조, head -> tail 순회 값까지 한 번에 비교 (작은 크기에서만 사용)
-        @SuppressWarnings("all")
         static void verify(LinkedListBasedLinearQueue<Integer> mine, Deque<Integer> ref, String where) {
           check(mine.size() == ref.size(), where + ": size " + mine.size() + " != " + ref.size());
           check(mine.isEmpty() == ref.isEmpty(), where + ": isEmpty");
           checkStructure(mine, where);                // 노드 수가 size 와 같음이 보장된 뒤에 값 순회
 
           if (ref.isEmpty()) {
-            expectThrows(EMPTY_EXCEPTION, () -> mine.peek(), where + ": 빈 큐 peek");
-            expectThrows(EMPTY_EXCEPTION, () -> mine.dequeue(), where + ": 빈 큐 dequeue");
-            check(mine.size() == 0, where + ": 빈 큐 예외 후 size");
+            expectThrows(EMPTY_EXCEPTION, mine::peek, where + ": 빈 큐 peek");
+            expectThrows(EMPTY_EXCEPTION, mine::dequeue, where + ": 빈 큐 dequeue");
+            check(mine.isEmpty(), where + ": 빈 큐 예외 후 size");
             checkStructure(mine, where + " (빈 큐 예외 후)");
           } else {
             Integer expected = ref.peekFirst();
@@ -480,17 +477,16 @@ public class _5_1_LinkedListBasedLinearQueueTestCode {
         }
 
         // 빈 큐는 dequeue / peek 이 모두 예외여야 하고, 실패한 연산이 상태를 바꾸면 안 됨 (여러 번 반복)
-        @SuppressWarnings("all")
         static void checkEmpty(LinkedListBasedLinearQueue<Integer> mine, String where) {
           check(mine.isEmpty(), where + ": isEmpty");
-          check(mine.size() == 0, where + ": size");
+          check(mine.isEmpty(), where + ": size");
           check(mine.head == null && mine.tail == null, where + ": 빈 큐의 head/tail 은 null 이어야 함");
           for (int i = 0; i < 3; i++) {
-            expectThrows(EMPTY_EXCEPTION, () -> mine.dequeue(), where + ": 빈 큐 dequeue");
-            expectThrows(EMPTY_EXCEPTION, () -> mine.peek(), where + ": 빈 큐 peek");
+            expectThrows(EMPTY_EXCEPTION, mine::dequeue, where + ": 빈 큐 dequeue");
+            expectThrows(EMPTY_EXCEPTION, mine::peek, where + ": 빈 큐 peek");
           }
           check(mine.isEmpty(), where + ": 예외 발생 후 isEmpty");
-          check(mine.size() == 0, where + ": 예외 발생 후 size 가 변함");
+          check(mine.isEmpty(), where + ": 예외 발생 후 size 가 변함");
           checkStructure(mine, where + " (예외 발생 후)");
         }
 

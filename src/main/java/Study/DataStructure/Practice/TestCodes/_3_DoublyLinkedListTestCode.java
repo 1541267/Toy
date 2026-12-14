@@ -4,6 +4,7 @@ public class _3_DoublyLinkedListTestCode {
 
   public static void main(String[] args) {
     System.out.println("""
+
         static final Class<? extends RuntimeException> NULL_EXCEPTION = IllegalArgumentException.class;
 
         public static void main(String[] args) {
@@ -530,6 +531,7 @@ public class _3_DoublyLinkedListTestCode {
           expectThrows(IndexOutOfBoundsException.class, action, msg);
         }
 
+        @SuppressWarnings("all")
         static void expectThrows(Class<? extends RuntimeException> type, Runnable action, String msg) {
           try {
             action.run();

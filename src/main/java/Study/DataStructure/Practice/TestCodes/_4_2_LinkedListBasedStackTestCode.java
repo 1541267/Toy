@@ -4,6 +4,7 @@ public class _4_2_LinkedListBasedStackTestCode {
 
   public static void main(String[] args) {
     System.out.println("""
+
           static final Class<? extends RuntimeException> NULL_EXCEPTION = NullPointerException.class;
           static final Class<? extends RuntimeException> EMPTY_EXCEPTION = EmptyStackException.class;
 
@@ -99,10 +100,10 @@ public class _4_2_LinkedListBasedStackTestCode {
             LinkedListBasedStack<Integer> e = new LinkedListBasedStack<>();
             e.push(1);
             e.pop();
-            expectThrows(EMPTY_EXCEPTION, () -> e.pop(), "regression: 빈 스택 pop 1회");
-            expectThrows(EMPTY_EXCEPTION, () -> e.pop(), "regression: 빈 스택 pop 2회");
-            expectThrows(EMPTY_EXCEPTION, () -> e.peek(), "regression: 빈 스택 peek");
-            check(e.size() == 0, "regression: 빈 스택 pop 실패 후 size (음수가 되면 안 됨)");
+            expectThrows(EMPTY_EXCEPTION, e::pop, "regression: 빈 스택 pop 1회");
+            expectThrows(EMPTY_EXCEPTION, e::pop, "regression: 빈 스택 pop 2회");
+            expectThrows(EMPTY_EXCEPTION, e::peek, "regression: 빈 스택 peek");
+            check(e.isEmpty(), "regression: 빈 스택 pop 실패 후 size (음수가 되면 안 됨)");
             check(e.isEmpty(), "regression: 빈 스택 pop 실패 후 isEmpty");
             e.push(2);
             check(e.size() == 1, "regression: 실패 후 push 의 size");
@@ -121,7 +122,7 @@ public class _4_2_LinkedListBasedStackTestCode {
             // 빈 스택에서 null 거부 + 거부 후 size / top 유지
             LinkedListBasedStack<Integer> g = new LinkedListBasedStack<>();
             expectThrows(NULL_EXCEPTION, () -> g.push(null), "regression: 빈 스택 push(null)");
-            check(g.size() == 0, "regression: 빈 스택 push(null) 거부 후 size 가 증가함");
+            check(g.isEmpty(), "regression: 빈 스택 push(null) 거부 후 size 가 증가함");
             check(g.top == null, "regression: 빈 스택 push(null) 거부 후 top 이 null 이 아님");
             checkEmpty(g, "regression: 빈 스택 null 거부 후");
             g.push(1);
@@ -133,8 +134,8 @@ public class _4_2_LinkedListBasedStackTestCode {
 
             // 넣은 객체 그대로 (같은 인스턴스) 돌려줘야 함
             LinkedListBasedStack<String> h = new LinkedListBasedStack<>();
-            String x = new String("x");
-            String y = new String("y");
+            String x = "x";
+            String y = "y";
             h.push(x);
             h.push(y);
             check(h.peek() == y, "regression: peek 은 같은 인스턴스여야 함");
@@ -155,7 +156,6 @@ public class _4_2_LinkedListBasedStackTestCode {
 
           // n 0~20 에서 모든 상태에 대해 연산을 검사한다.
         // (빈 스택 / 노드 1개 / 여러 개 / pop 으로 비워진 뒤 재사용 경계가 모두 포함됨)
-          @SuppressWarnings("all")
           static void testExhaustiveSmall() {
             for (int n = 0; n <= 20; n++) {
               String base = "n=" + n;
@@ -179,7 +179,7 @@ public class _4_2_LinkedListBasedStackTestCode {
                 List<Integer> ref = new ArrayList<>();
                 LinkedListBasedStack<Integer> mine = newFilled(n, ref);
                 for (int i = 0; i < k; i++) {
-                  Integer expected = ref.remove(ref.size() - 1);
+                  Integer expected = ref.removeLast();
                   Integer actual = mine.pop();
                   check(Objects.equals(expected, actual), base + " pop " + k + "번 중 " + i + "번째 반환값: 기대=" + expected + ", 실제=" + actual);
                 }
@@ -198,7 +198,7 @@ public class _4_2_LinkedListBasedStackTestCode {
                 LinkedListBasedStack<Integer> mine = newFilled(n, ref);
                 for (int round = 0; round < 3; round++) {
                   while (!ref.isEmpty()) {
-                    Integer expected = ref.remove(ref.size() - 1);
+                    Integer expected = ref.removeLast();
                     Integer actual = mine.pop();
                     check(Objects.equals(expected, actual), base + " 전부 pop round=" + round + " 반환값: 기대=" + expected + ", 실제=" + actual);
                     verify(mine, ref, base + " 전부 pop round=" + round);
@@ -220,7 +220,7 @@ public class _4_2_LinkedListBasedStackTestCode {
                   mine.push(90 + i);                      // push -> pop
                   ref.add(90 + i);
                   verify(mine, ref, base + " 경계 push(" + (90 + i) + ")");
-                  Integer expected = ref.remove(ref.size() - 1);
+                  Integer expected = ref.removeLast();
                   check(Objects.equals(mine.pop(), expected), base + " 경계 pop 반환값 " + i);
                   verify(mine, ref, base + " 경계 pop " + i);
                 }
@@ -229,7 +229,7 @@ public class _4_2_LinkedListBasedStackTestCode {
                   ref.add(80 + i);
                   mine.push(70 + i);
                   ref.add(70 + i);
-                  Integer expected = ref.remove(ref.size() - 1);
+                  Integer expected = ref.removeLast();
                   check(Objects.equals(mine.pop(), expected), base + " 경계 push,push,pop 반환값 " + i);
                   verify(mine, ref, base + " 경계 push,push,pop " + i);
                 }
@@ -239,7 +239,6 @@ public class _4_2_LinkedListBasedStackTestCode {
 
           // push / pop 길이 12 의 모든 조합 (2^12 가지). 빈 스택에서의 pop 도 포함.
         // (앞 연산이 남긴 잘못된 top / size 상태가 뒤 연산에서 드러나는 버그 확인)
-          @SuppressWarnings("all")
           static void testExhaustiveSequences() {
             int len = 12;
 
@@ -257,9 +256,9 @@ public class _4_2_LinkedListBasedStackTestCode {
                   mine.push(step + 10);
                   ref.add(step + 10);
                 } else if (ref.isEmpty()) {
-                  expectThrows(EMPTY_EXCEPTION, () -> mine.pop(), where + ": 빈 스택 pop");
+                  expectThrows(EMPTY_EXCEPTION, mine::pop, where + ": 빈 스택 pop");
                 } else {
-                  Integer expected = ref.remove(ref.size() - 1);
+                  Integer expected = ref.removeLast();
                   Integer actual = mine.pop();
                   check(Objects.equals(expected, actual), where + ": pop 반환값 기대=" + expected + ", 실제=" + actual);
                 }
@@ -286,7 +285,6 @@ public class _4_2_LinkedListBasedStackTestCode {
           }
 
           // ArrayList 와 결과를 비교하는 랜덤 테스트 (seed 고정 → 항상 같은 결과로 재현 가능)
-          @SuppressWarnings("all")
           static void testRandom() {
             Random r = new Random(1);
 
@@ -316,9 +314,9 @@ public class _4_2_LinkedListBasedStackTestCode {
                     case 3 -> {                              // peek (빈 스택이면 예외)
                       log.add("peek");
                       if (ref.isEmpty()) {
-                        expectThrows(EMPTY_EXCEPTION, () -> mine.peek(), "peek: 빈 스택");
+                        expectThrows(EMPTY_EXCEPTION, mine::peek, "peek: 빈 스택");
                       } else {
-                        Integer expected = ref.get(ref.size() - 1);
+                        Integer expected = ref.getLast();
                         Integer actual = mine.peek();
                         check(Objects.equals(expected, actual), "peek 값: 기대=" + expected + ", 실제=" + actual);
                       }
@@ -326,9 +324,9 @@ public class _4_2_LinkedListBasedStackTestCode {
                     case 4, 5, 6 -> {                        // pop (빈 스택이면 예외)
                       log.add("pop");
                       if (ref.isEmpty()) {
-                        expectThrows(EMPTY_EXCEPTION, () -> mine.pop(), "pop: 빈 스택");
+                        expectThrows(EMPTY_EXCEPTION, mine::pop, "pop: 빈 스택");
                       } else {
-                        Integer expected = ref.remove(ref.size() - 1);  // int → 인덱스 기준 삭제
+                        Integer expected = ref.removeLast();  // int → 인덱스 기준 삭제
                         Integer actual = mine.pop();
                         check(Objects.equals(expected, actual), "pop 반환값: 기대=" + expected + ", 실제=" + actual);
                       }
@@ -342,8 +340,8 @@ public class _4_2_LinkedListBasedStackTestCode {
                   verify(mine, ref, "step " + step);
                 }
               } catch (AssertionError | RuntimeException e) {
-                throw new AssertionError("[trial=" + t + ", 연산 " + log.size() + "개 실행] 원인: " + e
-                    + " | 마지막 연산: " + recent(log) + " | ref 상태: " + ref, e);
+                throw new AssertionError(
+                    "[trial=" + t + ", 연산 " + log.size() + "개 실행] 원인: " + e + " | 마지막 연산: " + recent(log) + " | ref 상태: " + ref, e);
               }
             }
           }
@@ -376,7 +374,7 @@ public class _4_2_LinkedListBasedStackTestCode {
             }
             ms = (System.nanoTime() - start) / 1_000_000;
             check(ms < 2000, "pop " + n + "번에 " + ms + "ms: O(1) 이어야 함");
-            check(a.size() == 0, "large: 전부 pop 후 size");
+            check(a.isEmpty(), "large: 전부 pop 후 size");
             checkEmpty(a, "large 전부 pop 후");
             checkStructure(a, "large drain");
 
@@ -439,19 +437,18 @@ public class _4_2_LinkedListBasedStackTestCode {
           }
 
           // size, isEmpty, peek(또는 빈 스택의 예외), 내부 연결 구조와 모든 노드 값(top → 바닥)을 한 번에 비교
-          @SuppressWarnings("all")
           static void verify(LinkedListBasedStack<Integer> mine, List<Integer> ref, String where) {
             check(mine.size() == ref.size(), where + ": size " + mine.size() + " != " + ref.size());
             check(mine.isEmpty() == ref.isEmpty(), where + ": isEmpty");
             checkStructure(mine, where);                 // 노드 수가 size 와 같음이 보장된 뒤에 값 순회
 
             if (ref.isEmpty()) {
-              expectThrows(EMPTY_EXCEPTION, () -> mine.peek(), where + ": 빈 스택 peek");
-              expectThrows(EMPTY_EXCEPTION, () -> mine.pop(), where + ": 빈 스택 pop");
-              check(mine.size() == 0, where + ": 빈 스택 예외 후 size");
+              expectThrows(EMPTY_EXCEPTION, mine::peek, where + ": 빈 스택 peek");
+              expectThrows(EMPTY_EXCEPTION, mine::pop, where + ": 빈 스택 pop");
+              check(mine.isEmpty(), where + ": 빈 스택 예외 후 size");
               check(mine.top == null, where + ": 빈 스택 예외 후 top 이 null 이 아님");
             } else {
-              Integer expected = ref.get(ref.size() - 1);
+              Integer expected = ref.getLast();
               Integer actual = mine.peek();
               check(Objects.equals(expected, actual), where + ": peek 기대=" + expected + ", 실제=" + actual);
             }
@@ -489,17 +486,16 @@ public class _4_2_LinkedListBasedStackTestCode {
           }
 
           // 빈 스택은 pop / peek 이 모두 예외여야 하고, 실패한 연산이 상태를 바꾸면 안 됨 (여러 번 반복)
-          @SuppressWarnings("all")
           static void checkEmpty(LinkedListBasedStack<Integer> mine, String where) {
             check(mine.isEmpty(), where + ": isEmpty");
-            check(mine.size() == 0, where + ": size");
+            check(mine.isEmpty(), where + ": size");
             check(mine.top == null, where + ": top 은 null 이어야 함");
             for (int i = 0; i < 3; i++) {
-              expectThrows(EMPTY_EXCEPTION, () -> mine.pop(), where + ": 빈 스택 pop");
-              expectThrows(EMPTY_EXCEPTION, () -> mine.peek(), where + ": 빈 스택 peek");
+              expectThrows(EMPTY_EXCEPTION, mine::pop, where + ": 빈 스택 pop");
+              expectThrows(EMPTY_EXCEPTION, mine::peek, where + ": 빈 스택 peek");
             }
             check(mine.isEmpty(), where + ": 예외 발생 후 isEmpty");
-            check(mine.size() == 0, where + ": 예외 발생 후 size 가 변함");
+            check(mine.isEmpty(), where + ": 예외 발생 후 size 가 변함");
             check(mine.top == null, where + ": 예외 발생 후 top 이 변함");
           }
 
@@ -523,6 +519,6 @@ public class _4_2_LinkedListBasedStackTestCode {
           static void check(boolean cond, String msg) {
             if (!cond) {throw new AssertionError(msg);}
           }
-        """);
+            """);
   }
 }

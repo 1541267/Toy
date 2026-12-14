@@ -37,10 +37,9 @@ public class DataStructureTestCodes {
          - Queue
          6: LinkedList Based Linear, 7: Dynamic Array Based Linear, 8: Dynamic Array Based Circular
           \s
-         - Heap
-         9: Heap
+         9: Heap (MAX & MIN)
           \s
-         - HashMap
+         10: Chaining HashMap
           \s
          Tier 1
           \s

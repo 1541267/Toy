@@ -28,11 +28,12 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
         static void testConstructor() {
           int[] invalid = {0, -1, -2, -100, Integer.MIN_VALUE};
           for (int cap : invalid) {
-            expectThrows(CAPACITY_EXCEPTION, () -> new DynamicArrayBasedLinearQueue<Integer>(cap), "생성자 capacity=" + cap);
+            expectThrows(CAPACITY_EXCEPTION, () -> new _5_2_DynamicArrayBasedLinearQueue.DynamicArrayBasedLinearQueue<Integer>(cap),
+                "생성자 capacity=" + cap);
           }
 
           for (int cap = 1; cap <= 20; cap++) {
-            DynamicArrayBasedLinearQueue<Integer> q = new DynamicArrayBasedLinearQueue<>(cap);
+            _5_2_DynamicArrayBasedLinearQueue.DynamicArrayBasedLinearQueue<Integer> q = new DynamicArrayBasedLinearQueue<>(cap);
             checkEmpty(q, "생성자 cap=" + cap);
             List<Integer> ref = new ArrayList<>();
             for (int i = 0; i < 50; i++) {
@@ -129,7 +130,8 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
           check(Objects.equals(d.dequeue(), 2), "regression: relocation 준비 dequeue 2");   // front=2, rear=4
           d.enqueue(5);                               // relocation 발생
           check(d.capacity == 4, "regression: 앞에 빈 공간이 있으면 resize 가 아니라 relocation 이어야 함");
-          check(d.front == 0 && d.rear == 3, "regression: relocation 후 front=0, rear=size+1 이어야 함 (front=" + d.front + ", rear=" + d.rear + ")");
+          check(d.front == 0 && d.rear == 3,
+              "regression: relocation 후 front=0, rear=size+1 이어야 함 (front=" + d.front + ", rear=" + d.rear + ")");
           expectQueue(d, "regression: relocation 후", 3, 4, 5);
           d.enqueue(6);                               // 정확히 가득 참 (이때는 아직 resize 아님)
           check(d.capacity == 4, "regression: 가득 찼더라도 그 시점에 resize 하면 안 됨 (다음 enqueue 에서)");
@@ -188,10 +190,10 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
           DynamicArrayBasedLinearQueue<Integer> j = new DynamicArrayBasedLinearQueue<>(2);
           j.enqueue(1);
           j.dequeue();
-          expectThrows(EMPTY_EXCEPTION, () -> j.dequeue(), "regression: 빈 큐 dequeue 1회");
-          expectThrows(EMPTY_EXCEPTION, () -> j.dequeue(), "regression: 빈 큐 dequeue 2회");
-          expectThrows(EMPTY_EXCEPTION, () -> j.peek(), "regression: 빈 큐 peek");
-          check(j.size() == 0, "regression: 빈 큐 dequeue 실패 후 size (음수가 되면 안 됨)");
+          expectThrows(EMPTY_EXCEPTION, j::dequeue, "regression: 빈 큐 dequeue 1회");
+          expectThrows(EMPTY_EXCEPTION, j::dequeue, "regression: 빈 큐 dequeue 2회");
+          expectThrows(EMPTY_EXCEPTION, j::peek, "regression: 빈 큐 peek");
+          check(j.isEmpty(), "regression: 빈 큐 dequeue 실패 후 size (음수가 되면 안 됨)");
           check(j.isEmpty(), "regression: 빈 큐 dequeue 실패 후 isEmpty");
           j.enqueue(2);
           check(j.size() == 1, "regression: 실패 후 enqueue 의 size");
@@ -201,7 +203,7 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
           List<Integer> refK = new ArrayList<>();
           DynamicArrayBasedLinearQueue<Integer> k = newFilled(3, 3, refK);
           for (int i = 0; i < 10; i++) {
-            Integer expected = refK.remove(0);
+            Integer expected = refK.removeFirst();
             check(Objects.equals(k.dequeue(), expected), "regression: 만석 근처 반복 dequeue 반환값 " + i);
             verify(k, refK, "regression: 만석 근처 반복 dequeue " + i);
             k.enqueue(50 + i);
@@ -211,8 +213,8 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
 
           // 넣은 객체 그대로 (같은 인스턴스) 돌려줘야 함
           DynamicArrayBasedLinearQueue<String> s = new DynamicArrayBasedLinearQueue<>(1);
-          String x = new String("x");
-          String y = new String("y");
+          String x = "x";
+          String y = "y";
           s.enqueue(x);
           s.enqueue(y);
           check(s.peek() == x, "regression: peek 은 같은 인스턴스여야 함");
@@ -233,7 +235,6 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
 
         // cap 1~8, n 0~20, k 0~n (n 개 넣고 k 개 뺀 상태 = front 가 k 만큼 밀려 있음) 의 모든 조합에서 연산을 검사한다.
         // (용량이 꽉 찬 상태 / rear 가 배열 끝인 상태 / 앞에 빈 공간이 있는 상태 / 빈 큐 / 증가 직후 상태가 모두 포함됨)
-        @SuppressWarnings("all")
         static void testExhaustiveSmall() {
           for (int cap = 1; cap <= 8; cap++) {
             for (int n = 0; n <= 20; n++) {
@@ -259,7 +260,7 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
                   DynamicArrayBasedLinearQueue<Integer> mine = newShifted(cap, n, k, ref);
                   for (int i = 0; i < 30; i++) {
                     if (!ref.isEmpty()) {
-                      Integer expected = ref.remove(0);
+                      Integer expected = ref.removeFirst();
                       Integer actual = mine.dequeue();
                       check(Objects.equals(expected, actual), base + " 번갈아 " + i + " dequeue 반환값: 기대=" + expected + ", 실제=" + actual);
                       verify(mine, ref, base + " 번갈아 " + i + " dequeue 후");
@@ -280,7 +281,7 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
                     ref.add(300 + 2 * i);
                     mine.enqueue(301 + 2 * i);
                     ref.add(301 + 2 * i);
-                    Integer expected = ref.remove(0);
+                    Integer expected = ref.removeFirst();
                     Integer actual = mine.dequeue();
                     check(Objects.equals(expected, actual), base + " enq,enq,deq " + i + " 반환값: 기대=" + expected + ", 실제=" + actual);
                     verify(mine, ref, base + " enq,enq,deq " + i);
@@ -294,7 +295,7 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
                   DynamicArrayBasedLinearQueue<Integer> mine = newShifted(cap, n, k, ref);
                   for (int round = 0; round < 3; round++) {
                     while (!ref.isEmpty()) {
-                      Integer expected = ref.remove(0);
+                      Integer expected = ref.removeFirst();
                       Integer actual = mine.dequeue();
                       check(Objects.equals(expected, actual), base + " 전부 dequeue round=" + round + " 반환값: 기대=" + expected + ", 실제=" + actual);
                       verify(mine, ref, base + " 전부 dequeue round=" + round);
@@ -315,7 +316,6 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
 
         // cap 1~4 에서 enqueue / dequeue 길이 12 의 모든 조합 (2^12 가지). 빈 큐에서의 dequeue 도 포함.
         // (앞 연산이 남긴 잘못된 내부 상태가 뒤 연산에서 드러나는 버그 확인)
-        @SuppressWarnings("all")
         static void testExhaustiveSequences() {
           int len = 12;
 
@@ -334,9 +334,9 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
                   mine.enqueue(step + 10);
                   ref.add(step + 10);
                 } else if (ref.isEmpty()) {
-                  expectThrows(EMPTY_EXCEPTION, () -> mine.dequeue(), where + ": 빈 큐 dequeue");
+                  expectThrows(EMPTY_EXCEPTION, mine::dequeue, where + ": 빈 큐 dequeue");
                 } else {
-                  Integer expected = ref.remove(0);
+                  Integer expected = ref.removeFirst();
                   Integer actual = mine.dequeue();
                   check(Objects.equals(expected, actual), where + ": dequeue 반환값 기대=" + expected + ", 실제=" + actual);
                 }
@@ -348,7 +348,6 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
         }
 
         // ArrayList 와 결과를 비교하는 랜덤 테스트 (seed 고정 → 항상 같은 결과로 재현 가능)
-        @SuppressWarnings("all")
         static void testRandom() {
           Random r = new Random(1);
           int[] caps = {1, 2, 3, 5, 16};
@@ -383,9 +382,9 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
                   case 3 -> {                              // peek (빈 큐면 예외)
                     log.add("peek");
                     if (ref.isEmpty()) {
-                      expectThrows(EMPTY_EXCEPTION, () -> mine.peek(), "peek: 빈 큐");
+                      expectThrows(EMPTY_EXCEPTION, mine::peek, "peek: 빈 큐");
                     } else {
-                      Integer expected = ref.get(0);
+                      Integer expected = ref.getFirst();
                       Integer actual = mine.peek();
                       check(Objects.equals(expected, actual), "peek 값: 기대=" + expected + ", 실제=" + actual);
                     }
@@ -393,9 +392,9 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
                   case 4, 5, 6 -> {                        // dequeue (빈 큐면 예외)
                     log.add("dequeue");
                     if (ref.isEmpty()) {
-                      expectThrows(EMPTY_EXCEPTION, () -> mine.dequeue(), "dequeue: 빈 큐");
+                      expectThrows(EMPTY_EXCEPTION, mine::dequeue, "dequeue: 빈 큐");
                     } else {
-                      Integer expected = ref.remove(0);    // int → 인덱스 기준 삭제
+                      Integer expected = ref.removeFirst();    // int → 인덱스 기준 삭제
                       Integer actual = mine.dequeue();
                       check(Objects.equals(expected, actual), "dequeue 반환값: 기대=" + expected + ", 실제=" + actual);
                     }
@@ -407,7 +406,7 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
                   case 8 -> {                              // 전부 dequeue (빈 큐 상태 / 배열 끝에서 비워지는 상태 유도)
                     log.add("전부 dequeue(" + ref.size() + "개)");
                     while (!ref.isEmpty()) {
-                      Integer expected = ref.remove(0);
+                      Integer expected = ref.removeFirst();
                       Integer actual = mine.dequeue();
                       check(Objects.equals(expected, actual), "전부 dequeue 반환값: 기대=" + expected + ", 실제=" + actual);
                     }
@@ -416,7 +415,7 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
                     log.add("enqueue(" + v + ") 후 dequeue");
                     mine.enqueue(v);
                     ref.add(v);
-                    Integer expected = ref.remove(0);
+                    Integer expected = ref.removeFirst();
                     Integer actual = mine.dequeue();
                     check(Objects.equals(expected, actual), "enqueue 후 dequeue 반환값: 기대=" + expected + ", 실제=" + actual);
                   }
@@ -453,7 +452,7 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
             Integer got = a.dequeue();
             check(Objects.equals(got, i), "large: dequeue 순서 " + i);
           }
-          check(a.size() == 0, "large: 전부 dequeue 후 size");
+          check(a.isEmpty(), "large: 전부 dequeue 후 size");
           checkEmpty(a, "large 전부 dequeue 후");
 
           for (int i = 0; i < 1_000; i++) {           // 비워진 뒤 재사용
@@ -555,7 +554,7 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
                 List<Integer> ref = new ArrayList<>();
                 DynamicArrayBasedLinearQueue<Integer> mine = newShifted(cap, n, k, ref);
                 while (!ref.isEmpty()) {
-                  ref.remove(0);
+                  ref.removeFirst();
                   mine.dequeue();
                 }
                 check(mine.front == 0 && mine.rear == 0,
@@ -578,11 +577,10 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
         }
 
         // n 개를 enqueue 한 뒤 k 개를 dequeue 한 상태 (front 가 k 만큼 밀려 있고, rear 가 배열 끝에 닿아 있을 수 있음)
-        @SuppressWarnings("all")
         static DynamicArrayBasedLinearQueue<Integer> newShifted(int cap, int n, int k, List<Integer> ref) {
           DynamicArrayBasedLinearQueue<Integer> q = newFilled(cap, n, ref);
           for (int i = 0; i < k; i++) {
-            Integer expected = ref.remove(0);        // int → 인덱스 기준 삭제
+            Integer expected = ref.removeFirst();        // int → 인덱스 기준 삭제
             Integer actual = q.dequeue();
             check(Objects.equals(expected, actual), "준비 단계 dequeue 반환값: 기대=" + expected + ", 실제=" + actual);
           }
@@ -594,16 +592,15 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
         }
 
         // size, isEmpty, peek(또는 빈 큐의 예외), 내부 배열 구조까지 한 번에 비교 (큐 상태를 바꾸지 않음)
-        @SuppressWarnings("all")
         static void verify(DynamicArrayBasedLinearQueue<Integer> mine, List<Integer> ref, String where) {
           check(mine.size() == ref.size(), where + ": size " + mine.size() + " != " + ref.size());
           check(mine.isEmpty() == ref.isEmpty(), where + ": isEmpty");
           if (ref.isEmpty()) {
-            expectThrows(EMPTY_EXCEPTION, () -> mine.peek(), where + ": 빈 큐 peek");
-            expectThrows(EMPTY_EXCEPTION, () -> mine.dequeue(), where + ": 빈 큐 dequeue");
-            check(mine.size() == 0, where + ": 빈 큐 예외 후 size");
+            expectThrows(EMPTY_EXCEPTION, mine::peek, where + ": 빈 큐 peek");
+            expectThrows(EMPTY_EXCEPTION, mine::dequeue, where + ": 빈 큐 dequeue");
+            check(mine.isEmpty(), where + ": 빈 큐 예외 후 size");
           } else {
-            Integer expected = ref.get(0);
+            Integer expected = ref.getFirst();
             Integer actual = mine.peek();
             check(Objects.equals(expected, actual), where + ": peek 기대=" + expected + ", 실제=" + actual);
             check(Objects.equals(expected, mine.peek()), where + ": peek 을 반복하면 값이 바뀜");
@@ -659,16 +656,15 @@ public class _5_2_DynamicArrayBasedLinearQueueTestCode {
         }
 
         // 빈 큐는 dequeue / peek 이 모두 예외여야 하고, 실패한 연산이 상태를 바꾸면 안 됨 (여러 번 반복)
-        @SuppressWarnings("all")
         static void checkEmpty(DynamicArrayBasedLinearQueue<Integer> mine, String where) {
           check(mine.isEmpty(), where + ": isEmpty");
-          check(mine.size() == 0, where + ": size");
+          check(mine.isEmpty(), where + ": size");
           for (int i = 0; i < 3; i++) {
-            expectThrows(EMPTY_EXCEPTION, () -> mine.dequeue(), where + ": 빈 큐 dequeue");
-            expectThrows(EMPTY_EXCEPTION, () -> mine.peek(), where + ": 빈 큐 peek");
+            expectThrows(EMPTY_EXCEPTION, mine::dequeue, where + ": 빈 큐 dequeue");
+            expectThrows(EMPTY_EXCEPTION, mine::peek, where + ": 빈 큐 peek");
           }
           check(mine.isEmpty(), where + ": 예외 발생 후 isEmpty");
-          check(mine.size() == 0, where + ": 예외 발생 후 size 가 변함");
+          check(mine.isEmpty(), where + ": 예외 발생 후 size 가 변함");
           checkBasicStructure(mine, where + " (빈 큐)");
         }
 

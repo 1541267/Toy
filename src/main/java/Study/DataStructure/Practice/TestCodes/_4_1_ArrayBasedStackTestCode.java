@@ -2,6 +2,7 @@ package Study.DataStructure.Practice.TestCodes;
 
 public class _4_1_ArrayBasedStackTestCode {
 
+  @SuppressWarnings("all")
   public static void main(String[] args) {
     System.out.println("""
         static final Class<? extends RuntimeException> NULL_EXCEPTION = NullPointerException.class;
@@ -115,14 +116,13 @@ public class _4_1_ArrayBasedStackTestCode {
           expectStack(d, "regression: 비운 뒤 push", 4);
 
           // 빈 스택에서 pop / peek 이 여러 번 실패해도 top 이 음수로 내려가지 않음
-          @SuppressWarnings("all")
           ArrayBasedStack<Integer> e = new ArrayBasedStack<>(2);
           e.push(1);
           e.pop();
-          expectThrows(EMPTY_EXCEPTION, () -> e.pop(), "regression: 빈 스택 pop 1회");
-          expectThrows(EMPTY_EXCEPTION, () -> e.pop(), "regression: 빈 스택 pop 2회");
-          expectThrows(EMPTY_EXCEPTION, () -> e.peek(), "regression: 빈 스택 peek");
-          check(e.size() == 0, "regression: 빈 스택 pop 실패 후 size (음수가 되면 안 됨)");
+          expectThrows(EMPTY_EXCEPTION, e::pop, "regression: 빈 스택 pop 1회");
+          expectThrows(EMPTY_EXCEPTION, e::pop, "regression: 빈 스택 pop 2회");
+          expectThrows(EMPTY_EXCEPTION, e::peek, "regression: 빈 스택 peek");
+          check(e.isEmpty(), "regression: 빈 스택 pop 실패 후 size (음수가 되면 안 됨)");
           check(e.isEmpty(), "regression: 빈 스택 pop 실패 후 isEmpty");
           e.push(2);
           check(e.size() == 1, "regression: 실패 후 push 의 size");
@@ -137,10 +137,9 @@ public class _4_1_ArrayBasedStackTestCode {
           expectStack(f, "regression: 꽉 찬 상태에서 null 거부 후 push(2)", 1, 2);
 
           // 넣은 객체 그대로 (같은 인스턴스) 돌려줘야 함
-          @SuppressWarnings("all")
           ArrayBasedStack<String> g = new ArrayBasedStack<>(1);
-          String x = new String("x");
-          String y = new String("y");
+          String x = "x";
+          String y = "y";
           g.push(x);
           g.push(y);
           check(g.peek() == y, "regression: peek 은 같은 인스턴스여야 함");
@@ -161,7 +160,6 @@ public class _4_1_ArrayBasedStackTestCode {
 
         // cap 1~8, n 0~20 의 모든 조합에서 모든 상태에 대해 연산을 검사한다.
         // (용량이 꽉 찬 상태 / 한 칸 남은 상태 / 여유 있는 상태 / 증가 직후 상태가 모두 포함됨)
-        @SuppressWarnings("all")
         static void testExhaustiveSmall() {
           for (int cap = 1; cap <= 8; cap++) {
             for (int n = 0; n <= 20; n++) {
@@ -186,7 +184,7 @@ public class _4_1_ArrayBasedStackTestCode {
                 List<Integer> ref = new ArrayList<>();
                 ArrayBasedStack<Integer> mine = newFilled(cap, n, ref);
                 for (int i = 0; i < k; i++) {
-                  Integer expected = ref.remove(ref.size() - 1);
+                  Integer expected = ref.removeLast();
                   Integer actual = mine.pop();
                   check(Objects.equals(expected, actual), base + " pop " + k + "번 중 " + i + "번째 반환값: 기대=" + expected + ", 실제=" + actual);
                 }
@@ -205,7 +203,7 @@ public class _4_1_ArrayBasedStackTestCode {
                 ArrayBasedStack<Integer> mine = newFilled(cap, n, ref);
                 for (int round = 0; round < 3; round++) {
                   while (!ref.isEmpty()) {
-                    Integer expected = ref.remove(ref.size() - 1);
+                    Integer expected = ref.removeLast();
                     Integer actual = mine.pop();
                     check(Objects.equals(expected, actual), base + " 전부 pop round=" + round + " 반환값: 기대=" + expected + ", 실제=" + actual);
                     verify(mine, ref, base + " 전부 pop round=" + round);
@@ -227,7 +225,7 @@ public class _4_1_ArrayBasedStackTestCode {
                   mine.push(90 + i);                  // push -> pop
                   ref.add(90 + i);
                   verifyAll(mine, ref, base + " 경계 push(" + (90 + i) + ")");
-                  Integer expected = ref.remove(ref.size() - 1);
+                  Integer expected = ref.removeLast();
                   check(Objects.equals(mine.pop(), expected), base + " 경계 pop 반환값 " + i);
                   verifyAll(mine, ref, base + " 경계 pop " + i);
                 }
@@ -236,7 +234,7 @@ public class _4_1_ArrayBasedStackTestCode {
                   ref.add(80 + i);
                   mine.push(70 + i);
                   ref.add(70 + i);
-                  Integer expected = ref.remove(ref.size() - 1);
+                  Integer expected = ref.removeLast();
                   check(Objects.equals(mine.pop(), expected), base + " 경계 push,push,pop 반환값 " + i);
                   verifyAll(mine, ref, base + " 경계 push,push,pop " + i);
                 }
@@ -247,7 +245,6 @@ public class _4_1_ArrayBasedStackTestCode {
 
         // cap 1~4 에서 push / pop 길이 11 의 모든 조합 (2^11 가지). 빈 스택에서의 pop 도 포함.
         // (앞 연산이 남긴 잘못된 내부 상태가 뒤 연산에서 드러나는 버그 확인)
-        @SuppressWarnings("all")
         static void testExhaustiveSequences() {
           int len = 11;
 
@@ -266,9 +263,9 @@ public class _4_1_ArrayBasedStackTestCode {
                   mine.push(step + 10);
                   ref.add(step + 10);
                 } else if (ref.isEmpty()) {
-                  expectThrows(EMPTY_EXCEPTION, () -> mine.pop(), where + ": 빈 스택 pop");
+                  expectThrows(EMPTY_EXCEPTION, mine::pop, where + ": 빈 스택 pop");
                 } else {
-                  Integer expected = ref.remove(ref.size() - 1);
+                  Integer expected = ref.removeLast();
                   Integer actual = mine.pop();
                   check(Objects.equals(expected, actual), where + ": pop 반환값 기대=" + expected + ", 실제=" + actual);
                 }
@@ -279,7 +276,6 @@ public class _4_1_ArrayBasedStackTestCode {
         }
 
         // ArrayList 와 결과를 비교하는 랜덤 테스트 (seed 고정 → 항상 같은 결과로 재현 가능)
-        @SuppressWarnings("all")
         static void testRandom() {
           Random r = new Random(1);
           int[] caps = {1, 2, 3, 5, 16};
@@ -311,9 +307,9 @@ public class _4_1_ArrayBasedStackTestCode {
                   case 3 -> {                              // peek (빈 스택이면 예외)
                     log.add("peek");
                     if (ref.isEmpty()) {
-                      expectThrows(EMPTY_EXCEPTION, () -> mine.peek(), "peek: 빈 스택");
+                      expectThrows(EMPTY_EXCEPTION, mine::peek, "peek: 빈 스택");
                     } else {
-                      Integer expected = ref.get(ref.size() - 1);
+                      Integer expected = ref.getLast();
                       Integer actual = mine.peek();
                       check(Objects.equals(expected, actual), "peek 값: 기대=" + expected + ", 실제=" + actual);
                     }
@@ -321,9 +317,9 @@ public class _4_1_ArrayBasedStackTestCode {
                   case 4, 5, 6 -> {                        // pop (빈 스택이면 예외)
                     log.add("pop");
                     if (ref.isEmpty()) {
-                      expectThrows(EMPTY_EXCEPTION, () -> mine.pop(), "pop: 빈 스택");
+                      expectThrows(EMPTY_EXCEPTION, mine::pop, "pop: 빈 스택");
                     } else {
-                      Integer expected = ref.remove(ref.size() - 1);  // int → 인덱스 기준 삭제
+                      Integer expected = ref.removeLast();  // int → 인덱스 기준 삭제
                       Integer actual = mine.pop();
                       check(Objects.equals(expected, actual), "pop 반환값: 기대=" + expected + ", 실제=" + actual);
                     }
@@ -366,7 +362,7 @@ public class _4_1_ArrayBasedStackTestCode {
             Integer got = a.pop();
             check(Objects.equals(got, i), "large: pop 순서 " + i);
           }
-          check(a.size() == 0, "large: 전부 pop 후 size");
+          check(a.isEmpty(), "large: 전부 pop 후 size");
           checkEmpty(a, "large 전부 pop 후");
 
           for (int i = 0; i < 1_000; i++) {           // 비워진 뒤 재사용
@@ -426,23 +422,21 @@ public class _4_1_ArrayBasedStackTestCode {
         }
 
         // size, isEmpty, peek(또는 빈 스택의 예외) 를 빠르게 비교 (큰 데이터에서도 사용 가능)
-        @SuppressWarnings("all")
         static void verify(ArrayBasedStack<Integer> mine, List<Integer> ref, String where) {
           check(mine.size() == ref.size(), where + ": size " + mine.size() + " != " + ref.size());
           check(mine.isEmpty() == ref.isEmpty(), where + ": isEmpty");
           if (ref.isEmpty()) {
-            expectThrows(EMPTY_EXCEPTION, () -> mine.peek(), where + ": 빈 스택 peek");
-            expectThrows(EMPTY_EXCEPTION, () -> mine.pop(), where + ": 빈 스택 pop");
-            check(mine.size() == 0, where + ": 빈 스택 예외 후 size");
+            expectThrows(EMPTY_EXCEPTION, mine::peek, where + ": 빈 스택 peek");
+            expectThrows(EMPTY_EXCEPTION, mine::pop, where + ": 빈 스택 pop");
+            check(mine.isEmpty(), where + ": 빈 스택 예외 후 size");
           } else {
-            Integer expected = ref.get(ref.size() - 1);
+            Integer expected = ref.getLast();
             Integer actual = mine.peek();
             check(Objects.equals(expected, actual), where + ": peek 기대=" + expected + ", 실제=" + actual);
           }
         }
 
         // verify + 내부 원소 전부 확인: 전부 pop 해서 ref 와 비교한 뒤 같은 순서로 다시 push 해서 복원 (작은 크기에서만 사용)
-        @SuppressWarnings("all")
         static void verifyAll(ArrayBasedStack<Integer> mine, List<Integer> ref, String where) {
           verify(mine, ref, where);
           try {
@@ -452,7 +446,7 @@ public class _4_1_ArrayBasedStackTestCode {
               popped.add(got);
               check(Objects.equals(got, ref.get(i)), where + ": 전체 확인 pop (index " + i + ") 기대=" + ref.get(i) + ", 실제=" + got);
             }
-            check(mine.isEmpty() && mine.size() == 0, where + ": 전체 pop 후 비어 있어야 함");
+            check(mine.isEmpty() && mine.isEmpty(), where + ": 전체 pop 후 비어 있어야 함");
             for (int i = popped.size() - 1; i >= 0; i--) {
               mine.push(popped.get(i));
             }
@@ -463,16 +457,15 @@ public class _4_1_ArrayBasedStackTestCode {
         }
 
         // 빈 스택은 pop / peek 이 모두 예외여야 하고, 실패한 연산이 상태를 바꾸면 안 됨 (여러 번 반복)
-        @SuppressWarnings("all")
         static void checkEmpty(ArrayBasedStack<Integer> mine, String where) {
           check(mine.isEmpty(), where + ": isEmpty");
-          check(mine.size() == 0, where + ": size");
+          check(mine.isEmpty(), where + ": size");
           for (int i = 0; i < 3; i++) {
-            expectThrows(EMPTY_EXCEPTION, () -> mine.pop(), where + ": 빈 스택 pop");
-            expectThrows(EMPTY_EXCEPTION, () -> mine.peek(), where + ": 빈 스택 peek");
+            expectThrows(EMPTY_EXCEPTION, mine::pop, where + ": 빈 스택 pop");
+            expectThrows(EMPTY_EXCEPTION, mine::peek, where + ": 빈 스택 peek");
           }
           check(mine.isEmpty(), where + ": 예외 발생 후 isEmpty");
-          check(mine.size() == 0, where + ": 예외 발생 후 size 가 변함");
+          check(mine.isEmpty(), where + ": 예외 발생 후 size 가 변함");
         }
 
         static String recent(List<String> log) {
@@ -495,6 +488,6 @@ public class _4_1_ArrayBasedStackTestCode {
         static void check(boolean cond, String msg) {
           if (!cond) {throw new AssertionError(msg);}
         }
-        """);
+          """);
   }
 }

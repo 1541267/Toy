@@ -167,9 +167,7 @@ public class _7_1_Chaining_Based_HashMap {
 
       int hashedIdx = hash(incomingKey);
 
-      if (bucket[hashedIdx] == null) {
-        return null;
-      }
+      if (bucket[hashedIdx] == null) {return null;}
 
       Entry<K, V> entry = bucket[hashedIdx];
 
@@ -186,9 +184,7 @@ public class _7_1_Chaining_Based_HashMap {
     public V remove(K incomingKey) {
       int hashedIdx = hash(incomingKey);
 
-      if (bucket[hashedIdx] == null) {
-        return null;
-      }
+      if (bucket[hashedIdx] == null) {return null;}
 
       Entry<K, V> prevEntry = null;
       Entry<K, V> entry = bucket[hashedIdx];
