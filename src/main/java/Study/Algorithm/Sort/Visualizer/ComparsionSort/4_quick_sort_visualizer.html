@@ -15,11 +15,38 @@
     &.pivot {
       background: var(--state-mark);
     }
+
+    /* 3-way partition: 작은 값 | 같은 값 | 큰 값 */
+
+    &.less {
+      background: var(--state-info);
+    }
+
+    &.equal {
+      background: var(--state-alt);
+    }
+
+    &.greater {
+      background: var(--state-success);
+    }
+
+    /* 퀵셀렉트에서 찾는 위치 */
+
+    &.target {
+      outline: 2px dashed var(--warn-text);
+      outline-offset: -2px;
+    }
   }
 
   .phase-pivot {
     background: var(--tag-blue-bg);
     color: var(--tag-blue-text);
+  }
+
+  .ctrl-group {
+    & select {
+      width: auto;
+    }
   }
 </style>
 
@@ -27,8 +54,9 @@
 <div class="page">
 
   <div class="header">
-    <h1 onclick="location.href = '/Toy'">퀵 정렬(Quick Sort, 양방향 포인터 방식, Hoare Parition)</h1>
-    <p>피벗을 기준으로 분할·정복하며 한 번 확정된 피벗은 이후 연산에서 제외</p>
+    <h1 onclick="location.href = '/Toy'">퀵 정렬(Quick Sort) - Hoare 2-way · 3-way Partition ·
+      퀵셀렉트</h1>
+    <p>피벗을 기준으로 분할·정복하며 확정된 원소는 이후 연산에서 제외, 3-way 는 같은 값 구간을 한 번에 확정</p>
   </div>
 
   <details class="notes-toggle">
@@ -41,6 +69,7 @@
           <li>하나의 값을 <strong>피벗(기준)</strong>으로 잡고, 왼쪽은 작은 배열·오른쪽은 큰 배열로 분할(Divide)</li>
           <li>이 과정이 <strong>Partition</strong> - 피벗 기준 재배치 &amp; 분할</li>
           <li>재귀 호출마다 하나의 원소(Pivot) 위치 확정</li>
+          <li><strong>3-way Partition</strong>에서는 재귀 한 번에 피벗과 같은 값 전부의 위치가 한꺼번에 확정</li>
           <li>개선된 방법의 pivot 중간값은 이미 or 거의 정렬 or 역정렬 된 상황에서 매우 강함</li>
           <li><strong>불안정 정렬(Unstable Sort)</strong>, Merge와 달리 <strong>비균등 분할</strong></li>
           <li>평균적으로 가장 빠른 정렬 & CPU Cache 를 잘 활용해 일반적인 정렬은 Quick 을 가장 먼저 고려</li>
@@ -72,6 +101,8 @@
             <li>피벗이 Min | Max이면 파티션이 안 나뉘어 <strong>O(n²)</strong></li>
             <li>이미 오름차 | 내림차 정렬된 배열에서 최악</li>
             <li>정렬된 배열엔 Quick Sort의 불균형 분할로 오히려 느려짐</li>
+            <li>중복 값이 많으면 2-way 파티션은 불균형 분할 <strong>O(n²)</strong> -&gt; <strong>3-way</strong>로 해결
+            </li>
           </ul>
         </div>
         <ul>
@@ -87,6 +118,8 @@
                   <span class="badge bad">Worst O(n²)</span>
                 </div>
               </li>
+              <li>3-way 는 중복이 많을수록 빨라지고(전부 같은 값이면 O(n)), 중복 때문에 생기는 O(n²)을 막아줌</li>
+              <li>퀵셀렉트(K번째 탐색)는 Avg O(n), Worst O(n²) (N + N/2 + N/4 ... ≈ 2N)</li>
             </ul>
           </li>
           <li>공간 복잡도
@@ -98,6 +131,8 @@
                   <span class="badge bad">Worst 재귀 호출 비용 O(n)</span>
                 </div>
               </li>
+              <li>작은 쪽만 재귀, 큰 쪽은 반복문으로 처리하면 스택 깊이를 O(log n)으로 제한 가능</li>
+              <li>퀵셀렉트는 한쪽만 따라가므로 while 루프로 구현하면 스택 문제 자체가 없음</li>
             </ul>
           </li>
         </ul>
@@ -111,6 +146,10 @@
           <li>i = 0 j = 0 부터 검사, j++ 와 pivot 을 비교 후 pivot 보다 작으면 i++ & swap(i, j), 아니면 j++ 로 계속 비교
           </li>
           <li>j 가 pivot 앞까지 도달하면 swap(i, pivot) 하며 pivot은 위치 확정, 이후 재귀 호출로 분할 정복</li>
+          <li>Lomuto 도 같은 값을 한쪽으로 몰아서 중복에 약함 (Hoare 는 같은 값에서 양쪽 포인터가 멈추게 짜면 균등 분산)</li>
+          <li>아래 <code>partition()</code> 은 Hoare 변형이지만 <code>arr[j] &gt; pivot</code>, <code>arr[i]
+            &lt;= pivot</code> 이라 같은 값이 왼쪽으로 쏠림
+          </li>
         </ul>
       </div>
       <div class="note-card">
@@ -118,8 +157,87 @@
         <ul>
           <li>Random 피벗 - 최악을 확률적으로 회피, 단 <code>Random.nextInt()</code> 호출 비용 &amp; 실행마다 성능 편차</li>
           <li><strong>중간값 피벗(medianOfThree)</strong> - left·mid·right 중 중앙값 선택</li>
-          <li>Random보다 중간값이 항상 더 안정적으로 성능 개선</li>
+          <li>왼쪽|오른쪽 고정 피벗보다 Random | 중간값이 항상 더 성능이 좋음 - 중간값은 이미 or 거의 정렬 or 역정렬 된 입력에서 매우 강함</li>
           <li>완전히 O(n²)를 막을 순 없지만 O(n log n)에 가깝게 유지</li>
+          <li>단, 중간값(median-of-3)은 의도적으로 만든 입력(<strong>median-of-3 killer</strong>)에는 뚫릴 수 있음</li>
+          <li>방어가 목적이면 <strong>Random 피벗이 더 확실</strong>, 공부 | 일반 입력에서는 중간값도 충분</li>
+          <li>Random 은 <code>nextInt()</code> 호출 비용이 있고 실행마다 성능이 달라짐</li>
+        </ul>
+      </div>
+      <div class="note-card">
+        <h3>🚨 medianOfThree + 2-way partition 의 문제점</h3>
+        <ul>
+          <li>이 버전은 <strong>피벗 선택만 개선</strong>한 것이고, <strong>중복 값 문제는 해결하지 못함</strong>
+          </li>
+          <li>medianOfThree 는 정렬 | 역정렬 입력(피벗이 한쪽으로 치우치는 경우)만 막아줌</li>
+          <li>피벗과 같은 값이 전부 한쪽(왼쪽, 피벗 이하)으로 쏠림 - <code>arr[j] &gt; pivot</code>, <code>arr[i] &lt;=
+            pivot</code></li>
+          <li>전부 같은 값 | 값의 종류가 적은 입력이면 매번 구간이 1칸씩만 줄어듦</li>
+          <li>시간 <strong>O(n²)</strong>, 재귀 깊이 O(n) 이라 <strong>StackOverflowError</strong> 위험</li>
+          <li>백준 &#39;K번째 수&#39;(N=5,000,000)에서 실제로 시간초과가 난 원인</li>
+          <li>피벗과 같은 값도 매번 다시 파티션에 참여함 (이미 위치가 정해졌는데도 재탐색)</li>
+          <hr/>
+          <li>아래 시각화에서 데이터를 중복 많음으로 바꾸고 2-way 와 3-way 를 비교하면 같은 값 구간이 한 번에 확정되는 차이를 볼 수 있음</li>
+        </ul>
+      </div>
+      <div class="note-card">
+        <h3>🇳🇱 3-way Partition (Dutch National Flag)</h3>
+        <ul>
+          <li><strong>작은 값 | 같은 값 | 큰 값</strong> 세 구간으로 분할, <code>lt</code>, <code>i</code>, <code>gt</code>
+            세 포인터로 한 번 훑음
+          </li>
+          <li>결과: <code>[left, lt-1] &lt; pivot</code>, <code>[lt, gt] == pivot</code>, <code>[gt+1,
+            right] &gt; pivot</code></li>
+          <li><code>arr[i] &lt; pivot</code> : <code>swap(lt++, i++)</code></li>
+          <li><code>arr[i] &gt; pivot</code> : <code>swap(i, gt--)</code> - 바꿔 온 값은 아직 검사 전이라
+            <strong>i 는 증가시키지 않음</strong> (가장 많이 틀리는 부분)
+          </li>
+          <li><code>arr[i] == pivot</code> : <code>i++</code></li>
+          <hr/>
+          <li>퀵정렬: <code>quickSort(left, lt-1)</code>, <code>quickSort(gt+1, right)</code> - 같은 값 구간
+            <code>[lt, gt]</code> 은 이미 제자리라 재귀에서 제외
+          </li>
+          <li>퀵셀렉트: k 가 <code>[lt, gt]</code> 안이면 바로 종료, 아니면 k 가 있는 쪽만 진행</li>
+          <li>피벗은 인덱스가 아닌 <strong>값으로 복사</strong>해 두고 사용 (파티션 중 배열이 바뀌어도 기준이 흔들리지 않음)
+          </li>
+          <li>3-way 는 퀵셀렉트 전용이 아니라 <strong>퀵정렬에도 똑같이 사용</strong>, 파티션 이후의 처리(한쪽 vs 양쪽)만 다름</li>
+          <li>중복이 많으면 O(n) 에 가까워지고(전부 같은 값이면 한 번에 종료), 중복이 없는 랜덤 데이터에서는 Hoare 2-way 보다 swap 이 많아 약간
+            느릴 수 있음 (<code>arr[i] &lt; pivot</code> 일 때도 swap 하기 때문)
+          </li>
+        </ul>
+      </div>
+      <div class="note-card">
+        <h3>🤝 피벗 선택 + 3-way Partition: 보완 관계</h3>
+        <ul>
+          <li>피벗 선택(median-of-3 | Random)과 3-way partition 은 <strong>대체가 아닌 보완 관계</strong></li>
+          <li><strong>medianOfThree / Random 피벗</strong> - 정렬 | 역정렬 입력 등 피벗이 한쪽으로 치우치는 경우를 막아줌</li>
+          <li><strong>3-way partition</strong> - 중복 값이 많은 경우를 막아줌</li>
+          <li>3-way 만 쓰고 피벗을 항상 <code>arr[left]</code> 로 잡으면 정렬된 입력에서 여전히 O(n²)</li>
+          <li>medianOfThree 만 쓰면 중복에서 무너짐</li>
+          <li>가장 안전한 조합: <strong>피벗 선택(Random | median-of-3) + 3-way partition</strong></li>
+          <li>우선순위를 굳이 매기면 중복에 의한 O(n²) + StackOverflow 가 치명적이라 3-way 가 더 급함</li>
+          <hr/>
+          <li>3-way 에서는 피벗을 <code>arr[left]</code> 로 옮기는 swap 이 필요 없음</li>
+          <li>피벗 값만 복사해 두면 되므로 medianOfThree 는 값을 고르는 용도로만 사용 (예: 정렬된 left, mid, right 중
+            <code>arr[mid]</code> 값)
+          </li>
+        </ul>
+      </div>
+      <div class="note-card" style="flex-basis: 100%;">
+        <h3>🎮 시각화 사용법</h3>
+        <ul>
+          <li><strong>2-way (Hoare)</strong> - medianOfThree 로 고른 피벗을 left 로 옮기고 양방향 포인터로 분할, 피벗 1개만
+            확정
+          </li>
+          <li><strong>3-way Partition</strong> - medianOfThree 로 피벗 값을 복사하고 lt, i, gt 로 분할,
+            <strong>같은 값 구간 전체가 한 번에 확정</strong> (보라색 = 같은 값 구간 확정 전, 노란색 = 확정)
+          </li>
+          <li><strong>퀵셀렉트</strong> - Random 피벗 + 3-way 로 K번째 수만 탐색, 점선 테두리가 찾는 위치이고 범위 밖은 흐리게 표시
+          </li>
+          <li>방식을 바꿔도 <strong>같은 배열</strong>로 다시 생성되므로 단계 수를 그대로 비교 가능, 데이터를 중복 많음(값 종류 약 n/4)으로 바꾸면
+            차이가
+            커짐
+          </li>
         </ul>
       </div>
     </div>
@@ -127,9 +245,29 @@
 
   <div class="controls-bar">
     <div class="ctrl-group">
+      <label>방식</label>
+      <select id="modeSelect">
+        <option value="hoare">2-way (Hoare)</option>
+        <option value="threeway">3-way Partition</option>
+        <option value="select">퀵셀렉트 (K번째 수)</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <label>데이터</label>
+      <select id="dataSelect">
+        <option value="unique">중복 없음 (1~n)</option>
+        <option value="dup">중복 많음</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
       <label>배열 크기</label>
       <input type="range" id="sizeSlider" min="4" max="250" value="10" step="1">
       <span class="val" id="sizeLabel">10</span>
+    </div>
+    <div class="ctrl-group" id="kGroup" style="display:none;">
+      <label>K 번째</label>
+      <input type="range" id="kSlider" min="1" max="10" value="5" step="1">
+      <span class="val" id="kLabel">5</span>
     </div>
     <div class="ctrl-group">
       <label>속도</label>
@@ -147,7 +285,7 @@
     <div class="panel-header">
       <div class="panel-title">
         <div class="dot" style="background:#fcd34d"></div>
-        Quick Sort - medianOfThree 피벗
+        <span id="panelTitle">Quick Sort - medianOfThree + Hoare 2-way Partition</span>
       </div>
       <div class="panel-step" id="stepCounter">-</div>
     </div>
@@ -168,11 +306,23 @@
       </div>
       <div class="legend-item">
         <div class="legend-dot" style="background:#2d4a7a"></div>
-        현재 범위
+        현재 범위 / 미검사
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#0e7490"></div>
+        3-way: 작은 값 [left, lt-1]
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#9333ea"></div>
+        3-way: 같은 값 [lt, i-1]
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#16a34a"></div>
+        3-way: 큰 값 [gt+1, right]
       </div>
       <div class="legend-item">
         <div class="legend-dot" style="background:#ffff00"></div>
-        정렬 완료
+        정렬 완료 / 확정
       </div>
     </div>
 
@@ -182,114 +332,157 @@
   <div class="code-section">
     <div class="code-section-title">📄 소스 코드</div>
 
-    <!-- quickSort + medianOfThree 나란히 -->
-    <div class="code-dual" style="margin-bottom:1rem;">
+    <!-- 공통부분 -->
+    <div class="code-panel" style="margin-bottom:1rem;">
+      <div class="code-panel-header">
+        <div class="dot" style="background:#6ee7b7"></div>
+        공통부분 - medianOfThree() · swap()
+      </div>
+      <pre class="java">// 피벗이 Min|Max이면 파티션이 안 나뉘어 O(n²) -> 오름차|내림차 정렬된 배열에서 최악
+// 개선: left·mid·right 중 중앙값을 피벗으로 선택
+// 기존 중앙값 탐색은 엣지케이스 발생 (예: 5, 5, 3) -> left·mid·right를 최소&amp;중앙&amp;최대로 먼저 정렬
+private static int medianOfThree(int[] arr, int left, int right) {
+  int mid = left + (right - left) / 2;
+
+  if (arr[left] &gt; arr[mid])   { swap(arr, left, mid);   }
+  if (arr[left] &gt; arr[right]) { swap(arr, left, right); }
+  if (arr[mid]  &gt; arr[right]) { swap(arr, mid,  right); }
+
+  // 이 시점에서 arr[mid]가 중간값
+  return mid;
+}
+
+private static void swap(int[] arr, int i, int j) {
+  int temp = arr[i];
+  arr[i] = arr[j];
+  arr[j] = temp;
+}</pre>
+    </div>
+
+    <div class="code-section-title sub">2-way Partition (Hoare)</div>
+    <div class="code-dual">
       <div class="code-panel">
         <div class="code-panel-header">
           <div class="dot" style="background:#fcd34d"></div>
           quickSort() - 재귀 분할
         </div>
-        <pre><span class="ck">// left >= right 이면 원소 1개 이하 -> 종료</span>
-<span class="kw">private static void</span> <span class="fn">quickSort</span>(<span
-              class="ty">int</span>[] <span class="nm">arr</span>, <span class="ty">int</span> <span
-              class="nm">left</span>, <span class="ty">int</span> <span class="nm">right</span>) {
-  <span class="kw">if</span> (<span class="nm">left</span> &gt;= <span
-              class="nm">right</span>) { <span class="kw">return</span>; }
+        <pre class="java">// left &gt;= right 이면 원소 1개 이하 -> 종료
+private static void quickSort(int[] arr, int left, int right) {
+  if (left &gt;= right) { return; }
 
-  <span class="ck">// 개선된 피벗 선택 (medianOfThree)</span>
-  <span class="ty">int</span> <span class="nm">pivotIndex</span> = <span
-              class="fn">medianOfThree</span>(<span class="nm">arr</span>, <span
-              class="nm">left</span>, <span class="nm">right</span>);
+  // 개선된 피벗 선택 (medianOfThree)
+  int pivotIndex = medianOfThree(arr, left, right);
 
-  <span class="ck">// 선택된 피벗을 첫 번째 위치로 이동</span>
-  <span class="fn">swap</span>(<span class="nm">arr</span>, <span class="nm">left</span>, <span
-              class="nm">pivotIndex</span>);
+  // 선택된 피벗을 첫 번째 위치로 이동
+  swap(arr, left, pivotIndex);
 
-  <span class="ck">// 파티션 수행: 피벗 최종 위치 반환</span>
-  <span class="ty">int</span> <span class="nm">pivot</span> = <span
-              class="fn">partition</span>(<span class="nm">arr</span>, <span class="nm">left</span>, <span
-              class="nm">right</span>);
+  // 파티션 수행: 피벗 최종 위치 반환
+  int pivot = partition(arr, left, right);
 
-  <span class="ck">// 피벗 기준 왼쪽·오른쪽 재귀</span>
-  <span class="fn">quickSort</span>(<span class="nm">arr</span>, <span class="nm">left</span>, <span
-              class="nm">pivot</span> - <span class="nu">1</span>);
-  <span class="fn">quickSort</span>(<span class="nm">arr</span>, <span
-              class="nm">pivot</span> + <span class="nu">1</span>, <span class="nm">right</span>);
+  // 피벗 기준 왼쪽·오른쪽 재귀
+  quickSort(arr, left, pivot - 1);
+  quickSort(arr, pivot + 1, right);
 }</pre>
       </div>
       <div class="code-panel">
         <div class="code-panel-header">
-          <div class="dot" style="background:#6ee7b7"></div>
-          medianOfThree() - 피벗 선택 개선
+          <div class="dot" style="background:#a5b4fc"></div>
+          partition() - 피벗 기준 재배치
         </div>
-        <pre><span class="ck">// 피벗이 Min|Max이면 파티션이 안 나뉘어 O(n²)</span>
-<span class="ck">// -> 오름차|내림차 정렬된 배열에서 최악</span>
-<span class="ck">// 개선: left·mid·right 중 중앙값을 피벗으로 선택</span>
-<span class="ck">// -> 확률적으로 O(n log n) 유지, Random보다 안정적</span>
-<span class="kw">private static int</span> <span class="fn">medianOfThree</span>(<span class="ty">int</span>[] <span
-              class="nm">arr</span>, <span class="ty">int</span> <span class="nm">left</span>, <span
-              class="ty">int</span> <span class="nm">right</span>) {
-  <span class="ty">int</span> <span class="nm">mid</span> = <span class="nm">left</span> + (<span
-              class="nm">right</span> - <span class="nm">left</span>) / <span class="nu">2</span>;
+        <pre class="java">// 피벗을 기준으로 왼쪽은 작은 값, 오른쪽은 큰 값으로 재배치
+// 오른쪽에서 pivot보다 작은 값 찾고, 왼쪽에서 pivot보다 크거나 같은 값 찾아 스왑
+// i, j 인덱스가 교차(더 바꿀 값 없음)하면 해당 인덱스와 피벗을 스왑 -> 피벗 위치 확정
+private static int partition(int[] arr, int left, int right) {
+  int pivot = arr[left];
+  int i = left, j = right;
 
-  <span class="ck">// 기존 중앙값 탐색은 엣지케이스 발생 (예: 5, 5, 3)</span>
-  <span class="ck">// -> left·mid·right를 최소&amp;중앙&amp;최대로 먼저 정렬</span>
-  <span class="kw">if</span> (<span class="nm">arr</span>[<span class="nm">left</span>] &gt; <span
-              class="nm">arr</span>[<span class="nm">mid</span>])   { <span
-              class="fn">swap</span>(<span class="nm">arr</span>, <span
-              class="nm">left</span>, <span class="nm">mid</span>);   }
-  <span class="kw">if</span> (<span class="nm">arr</span>[<span class="nm">left</span>] &gt; <span
-              class="nm">arr</span>[<span class="nm">right</span>]) { <span
-              class="fn">swap</span>(<span class="nm">arr</span>, <span
-              class="nm">left</span>, <span class="nm">right</span>); }
-  <span class="kw">if</span> (<span class="nm">arr</span>[<span class="nm">mid</span>]  &gt; <span
-              class="nm">arr</span>[<span class="nm">right</span>]) { <span
-              class="fn">swap</span>(<span class="nm">arr</span>, <span
-              class="nm">mid</span>,  <span class="nm">right</span>); }
+  while (i &lt; j) {
+    // 오른쪽에서 pivot보다 작은 값 찾기
+    while (i &lt; j &amp;&amp; arr[j] &gt; pivot)  { j--; }
+    // 왼쪽에서 pivot보다 크거나 같은 값 찾기
+    while (i &lt; j &amp;&amp; arr[i] &lt;= pivot) { i++; }
 
-  <span class="ck">// 이 시점에서 arr[mid]가 중간값</span>
-  <span class="kw">return</span> <span class="nm">mid</span>;
+    if (i &lt; j) { swap(arr, i, j); }
+  }
+
+  // 피벗을 최종 위치(i)로 이동 -> 이 위치는 이후 연산에서 제외
+  swap(arr, left, i);
+  return i;
 }</pre>
       </div>
     </div>
 
-    <!-- partition 전체 너비 -->
-    <div class="code-panel">
-      <div class="code-panel-header">
-        <div class="dot" style="background:#a5b4fc"></div>
-        partition() - 피벗 기준 재배치
-      </div>
-      <pre><span class="ck">// 피벗을 기준으로 왼쪽은 작은 값, 오른쪽은 큰 값으로 재배치</span>
-<span class="ck">// 오른쪽에서 pivot보다 작은 값 찾고, 왼쪽에서 pivot보다 크거나 같은 값 찾아 스왑</span>
-<span class="ck">// i, j 인덱스가 교차(더 바꿀 값 없음)하면 해당 인덱스와 피벗을 스왑 -> 피벗 위치 확정</span>
-<span class="kw">private static int</span> <span class="fn">partition</span>(<span
-            class="ty">int</span>[] <span class="nm">arr</span>, <span class="ty">int</span> <span
-            class="nm">left</span>, <span class="ty">int</span> <span class="nm">right</span>) {
-  <span class="ty">int</span> <span class="nm">pivot</span> = <span class="nm">arr</span>[<span
-            class="nm">left</span>];
-  <span class="ty">int</span> <span class="nm">i</span> = <span class="nm">left</span>, <span
-            class="nm">j</span> = <span class="nm">right</span>;
+    <div class="code-section-title sub">3-way Partition (Dutch National Flag)</div>
+    <div class="code-dual">
+      <div class="code-panel">
+        <div class="code-panel-header">
+          <div class="dot" style="background:#c4b5fd"></div>
+          quickSort3Way() - 퀵정렬에 3-way 적용
+        </div>
+        <pre class="java">// 3-way 는 피벗을 left 로 옮기는 swap 이 필요 없음
+// -> 피벗 값만 복사, medianOfThree 는 값을 고르는 용도로만 사용
+private static void quickSort3Way(int[] arr, int left, int right) {
+  if (left &gt;= right) { return; }
 
-  <span class="kw">while</span> (<span class="nm">i</span> &lt; <span class="nm">j</span>) {
-    <span class="ck">// 오른쪽에서 pivot보다 작은 값 찾기</span>
-    <span class="kw">while</span> (<span class="nm">i</span> &lt; <span class="nm">j</span> &amp;&amp; <span
-            class="nm">arr</span>[<span class="nm">j</span>] &gt; <span class="nm">pivot</span>)    { <span
-            class="nm">j</span>--; }
-    <span class="ck">// 왼쪽에서 pivot보다 크거나 같은 값 찾기</span>
-    <span class="kw">while</span> (<span class="nm">i</span> &lt; <span class="nm">j</span> &amp;&amp; <span
-            class="nm">arr</span>[<span class="nm">i</span>] &lt;= <span class="nm">pivot</span>)   { <span
-            class="nm">i</span>++; }
+  int mid = medianOfThree(arr, left, right);
+  int pivot = arr[mid];
 
-    <span class="kw">if</span> (<span class="nm">i</span> &lt; <span class="nm">j</span>) { <span
-            class="fn">swap</span>(<span class="nm">arr</span>, <span class="nm">i</span>, <span
-            class="nm">j</span>); }
+  int lt = left, i = left, gt = right;
+
+  while (i &lt;= gt) {
+    if (arr[i] &lt; pivot) {
+      swap(arr, lt++, i++);
+    } else if (arr[i] &gt; pivot) {
+      // 바꿔 온 값은 아직 검사 전이라 i 는 증가시키지 않음
+      swap(arr, i, gt--);
+    } else {
+      i++;
+    }
   }
 
-  <span class="ck">// 피벗을 최종 위치(i)로 이동 -> 이 위치는 이후 연산에서 제외</span>
-  <span class="fn">swap</span>(<span class="nm">arr</span>, <span class="nm">left</span>, <span
-            class="nm">i</span>);
-  <span class="kw">return</span> <span class="nm">i</span>;
+  // [left, lt-1] &lt; pivot, [lt, gt] == pivot, [gt+1, right] &gt; pivot
+  // 같은 값 구간 [lt, gt] 은 이미 제자리라 재귀에서 제외
+  quickSort3Way(arr, left, lt - 1);
+  quickSort3Way(arr, gt + 1, right);
 }</pre>
+      </div>
+      <div class="code-panel">
+        <div class="code-panel-header">
+          <div class="dot" style="background:#93c5fd"></div>
+          quickSelectSort() - K번째 수 탐색
+        </div>
+        <pre class="java">private static final Random rd = new Random();
+
+// k 가 있는 쪽만 따라가므로 while 루프로 구현 -> 스택 문제 없음
+private static int quickSelectSort(int[] arr, int k) {
+  int left = 0, right = arr.length - 1;
+
+  while (left &lt; right) {
+    int pivot = arr[left + rd.nextInt(right - left + 1)];
+
+    int lt = left, i = left, gt = right;
+
+    while (i &lt;= gt) {
+      if (arr[i] &lt; pivot) {
+        swap(arr, lt++, i++);
+      } else if (arr[i] &gt; pivot) {
+        swap(arr, i, gt--);
+      } else {
+        i++;
+      }
+    }
+
+    if (k &lt; lt) {
+      right = lt - 1;
+    } else if (k &gt; gt) {
+      left = gt + 1;
+    } else {
+      return pivot;
+    }
+  }
+  return arr[left];
+}</pre>
+      </div>
     </div>
   </div>
 
@@ -310,17 +503,33 @@
     10: '최대한 빠르게'
   };
 
+  const panelTitles = {
+    hoare: 'Quick Sort - medianOfThree + Hoare 2-way Partition',
+    threeway: 'Quick Sort - medianOfThree 피벗 값 + 3-way Partition',
+    select: 'Quick Select - Random 피벗 + 3-way Partition (K번째 수)'
+  };
+
   let arr = [], steps = [], stepIdx = 0, playing = false, timer = null;
 
   function getSize() { return parseInt(document.getElementById('sizeSlider').value); }
 
   function getSpeed() { return parseInt(document.getElementById('speedSlider').value); }
 
-  function randArr(n) {
-    const v = Array.from({length: n}, (_, i) => i + 1);
-    for (let i = v.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [v[i], v[j]] = [v[j], v[i]];
+  function getMode() { return document.getElementById('modeSelect').value; }
+
+  function getK() { return parseInt(document.getElementById('kSlider').value); }
+
+  function randArr(n, dup) {
+    let v;
+    if (dup) {
+      const kinds = Math.max(3, Math.floor(n / 4));
+      v = Array.from({length: n}, () => Math.floor(Math.random() * kinds) + 1);
+    } else {
+      v = Array.from({length: n}, (_, i) => i + 1);
+      for (let i = v.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [v[i], v[j]] = [v[j], v[i]];
+      }
     }
     return v;
   }
@@ -345,6 +554,7 @@
     return mid;
   }
 
+  // ── 2-way (Hoare) ──
   function generateSteps(a, left, right, steps, sorted) {
     if (left >= right) {
       if (left === right) {
@@ -483,28 +693,248 @@
     });
   }
 
-  // 상태
-  function init() {
-    stopPlay();
-    const n = getSize();
-    arr = randArr(n);
-    steps = [];
-    const sorted = new Set();
-    generateSteps([...arr], 0, arr.length - 1, steps, sorted);
-    const allSorted = new Set(Array.from({length: arr.length}, (_, i) => i));
-    steps.push({
-      type: 'done',
-      arr: steps[steps.length - 1]?.arr || [...arr],
-      sortedSet: allSorted,
-      msg: '정렬 완료!'
+  // ── 3-way partition (퀵정렬 / 퀵셀렉트 공용) ──
+  // sorted 가 있으면(퀵정렬) 같은 값 구간을 확정 집합에 추가, k 는 퀵셀렉트에서 찾는 위치
+  function partition3Steps(a, left, right, pivot, steps, sorted, k) {
+    const ex = () => ({
+      sortedSet: sorted ? new Set(sorted) : undefined,
+      k,
+      select: k !== undefined
     });
+    let lt = left, i = left, gt = right;
+
+    while (i <= gt) {
+      const v = a[i];
+      const rel = v < pivot ? '<' : v > pivot ? '>' : '==';
+      const action = v < pivot
+          ? `swap(lt=${lt}, i=${i}) 후 lt++, i++`
+          : v > pivot
+              ? `swap(i=${i}, gt=${gt}) 후 gt--, 바꿔 온 값은 검사 전이라 i 유지`
+              : '같은 값이라 i++';
+      steps.push({
+        type: 'compare', arr: [...a], left, right, pivot, lt, gt, p: i, ...ex(),
+        msg: `i=${i} 값 ${v} ${rel} 피벗 ${pivot} -> ${action}`
+      });
+      if (v < pivot) {
+        const s1 = lt, s2 = i;
+        swap(a, lt, i);
+        lt++;
+        i++;
+        steps.push({
+          type: 'swap', arr: [...a], left, right, pivot, lt, gt, p: i, sw: [s1, s2], ...ex(),
+          msg: `swap 완료 -> lt=${lt}, i=${i}, gt=${gt}`
+        });
+      } else if (v > pivot) {
+        const s1 = i, s2 = gt;
+        swap(a, i, gt);
+        gt--;
+        steps.push({
+          type: 'swap', arr: [...a], left, right, pivot, lt, gt, p: i, sw: [s1, s2], ...ex(),
+          msg: `swap 완료 -> lt=${lt}, i=${i}, gt=${gt}`
+        });
+      } else {
+        i++;
+      }
+    }
+
+    if (sorted) {
+      for (let x = lt; x <= gt; x++) { sorted.add(x); }
+    }
+    steps.push({
+      type: 'partitioned', arr: [...a], left, right, pivot, lt, gt, p: gt + 1, ...ex(),
+      msg: `파티션 완료 -> [${left}~${lt - 1}] < ${pivot}, [${lt}~${gt}] == ${pivot} (같은 값 ${gt - lt
+      + 1}개 한 번에 확정), [${gt + 1}~${right}] > ${pivot}`
+    });
+    return {lt, gt};
+  }
+
+  function generate3Way(a, left, right, steps, sorted) {
+    if (left >= right) {
+      if (left === right) {
+        sorted.add(left);
+      }
+      return;
+    }
+    steps.push({
+      type: 'range', arr: [...a], left, right, sortedSet: new Set(sorted),
+      msg: `범위 [${left}~${right}] 처리 시작`
+    });
+    const mid = medianOfThree(a, left, right);
+    const pivot = a[mid];
+    steps.push({
+      type: 'median', arr: [...a], left, right, pivotIdx: mid, pivot, sortedSet: new Set(sorted),
+      msg: `medianOfThree -> 인덱스 ${mid}의 값 ${pivot}을 피벗 값으로 복사 (left로 옮기지 않음)`
+    });
+
+    const {lt, gt} = partition3Steps(a, left, right, pivot, steps, sorted, undefined);
+
+    generate3Way(a, left, lt - 1, steps, sorted);
+    generate3Way(a, gt + 1, right, steps, sorted);
+    for (let x = left; x <= right; x++) {
+      sorted.add(x);
+    }
+    steps.push({
+      type: 'subSorted', arr: [...a], left, right, sortedSet: new Set(sorted),
+      msg: `범위 [${left}~${right}] 정렬 완료`
+    });
+  }
+
+  // ── 퀵셀렉트 ──
+  function generateSelect(a, k, steps) {
+    let left = 0, right = a.length - 1, round = 0;
+    const base = {select: true, k};
+
+    while (left < right) {
+      round++;
+      steps.push({
+        ...base, type: 'range', arr: [...a], left, right,
+        msg: `라운드 ${round}: 탐색 범위 [${left}~${right}], 찾는 위치 index ${k}`
+      });
+      const pi = left + Math.floor(Math.random() * (right - left + 1));
+      const pivot = a[pi];
+      steps.push({
+        ...base, type: 'pivot', arr: [...a], left, right, pivotIdx: pi, pivot,
+        msg: `Random 피벗 값 ${pivot} 선택 (index ${pi})`
+      });
+
+      const {lt, gt} = partition3Steps(a, left, right, pivot, steps, null, k);
+
+      if (k < lt) {
+        steps.push({
+          ...base, type: 'narrow', arr: [...a], left, right, lt, gt, p: gt + 1, pivot,
+          msg: `k=${k} < lt=${lt} -> 왼쪽 [${left}~${lt - 1}] 만 계속 (오른쪽은 버림)`
+        });
+        right = lt - 1;
+      } else if (k > gt) {
+        steps.push({
+          ...base, type: 'narrow', arr: [...a], left, right, lt, gt, p: gt + 1, pivot,
+          msg: `k=${k} > gt=${gt} -> 오른쪽 [${gt + 1}~${right}] 만 계속 (왼쪽은 버림)`
+        });
+        left = gt + 1;
+      } else {
+        steps.push({
+          ...base, type: 'found', arr: [...a], foundIdx: k, pivot,
+          msg: `k=${k} 가 같은 값 구간 [${lt}~${gt}] 안 -> 피벗 값 ${pivot} 반환 (K=${k + 1}번째 작은 수)`
+        });
+        return;
+      }
+    }
+    steps.push({
+      ...base, type: 'found', arr: [...a], foundIdx: left,
+      msg: `범위가 1칸 -> arr[${left}] = ${a[left]} 반환 (K=${k + 1}번째 작은 수)`
+    });
+  }
+
+  // 상태
+  function newArray() {
+    arr = randArr(getSize(), document.getElementById('dataSelect').value === 'dup');
+    const ks = document.getElementById('kSlider');
+    ks.max = arr.length;
+    if (parseInt(ks.value) > arr.length) { ks.value = arr.length; }
+    document.getElementById('kLabel').textContent = ks.value;
+    buildSteps();
+  }
+
+  function buildSteps() {
+    stopPlay();
+    const mode = getMode();
+    const work = [...arr];
+    steps = [];
+
+    if (mode === 'hoare') {
+      generateSteps(work, 0, work.length - 1, steps, new Set());
+    } else if (mode === 'threeway') {
+      generate3Way(work, 0, work.length - 1, steps, new Set());
+    } else {
+      generateSelect(work, getK() - 1, steps);
+    }
+
+    if (mode !== 'select') {
+      steps.push({
+        type: 'done',
+        arr: [...work],
+        sortedSet: new Set(Array.from({length: work.length}, (_, i) => i)),
+        msg: '정렬 완료!'
+      });
+    }
+
     stepIdx = 0;
-    renderStep({type: 'init', arr: [...arr], sortedSet: new Set(), msg: '시작 버튼을 누르세요.'});
+    document.getElementById('panelTitle').textContent = panelTitles[mode];
+    renderStep({
+      type: 'init',
+      arr: [...arr],
+      sortedSet: new Set(),
+      select: mode === 'select',
+      k: getK() - 1,
+      msg: mode === 'select' ? `${getK()}번째로 작은 수를 찾습니다. 시작 버튼을 누르세요.` : '시작 버튼을 누르세요.'
+    });
     document.getElementById('stepCounter').textContent = '-';
     document.getElementById('btnPlay').disabled = false;
   }
 
   // 렌더
+  function barClass(step, idx) {
+    const hasRange = step.left !== undefined;
+    const inRange = hasRange && idx >= step.left && idx <= step.right;
+    let cls = 'bar normal';
+
+    if (inRange) {
+      if (step.lt !== undefined) {
+        if (idx < step.lt) { cls = 'bar less'; } else if (idx
+            > step.gt) { cls = 'bar greater'; } else if (idx
+            < step.p) { cls = 'bar equal'; } else { cls = 'bar range'; }
+      } else {
+        cls = 'bar range';
+      }
+    }
+    if (step.sortedSet?.has(idx)) { cls = 'bar sorted'; }
+
+    if ((step.type === 'pivot' || step.type === 'median') && idx
+        === step.pivotIdx) { cls = 'bar pivot'; }
+    if (step.type === 'compare' && (idx === step.i || idx === step.j || idx
+        === step.p)) { cls = 'bar comparing'; }
+    if (step.type === 'swap' && (idx === step.i || idx === step.j || step.sw?.includes(
+        idx))) { cls = 'bar swap'; }
+    if (step.type === 'placed' && idx === step.pivotIdx) { cls = 'bar sorted'; }
+    if (step.type === 'done') { cls = 'bar done'; }
+
+    if (step.select) {
+      if (step.type === 'found') {
+        cls = idx === step.foundIdx ? 'bar sorted' : 'bar normal dim';
+      } else {
+        if (hasRange && !inRange) { cls += ' dim'; }
+        if (idx === step.k) { cls += ' target'; }
+      }
+    }
+    return cls;
+  }
+
+  function textColor(cls) {
+    if (cls.includes('done') || cls.includes('sorted')) { return '#86efac'; }
+    if (cls.includes('comparing')) { return '#67e8f9'; }
+    if (cls.includes('pivot')) { return '#93c5fd'; }
+    if (cls.includes('swap')) { return '#fcd34d'; }
+    if (cls.includes('less')) { return '#a5f3fc'; }
+    if (cls.includes('equal')) { return '#e9d5ff'; }
+    if (cls.includes('greater')) { return '#bbf7d0'; }
+    if (cls.includes('range')) { return '#7ea3c4'; }
+    return '#a5b4fc';
+  }
+
+  const tagMap = {
+    range: '<span class="phase-tag phase-pivot">범위 설정</span>',
+    median: '<span class="phase-tag phase-pivot">피벗 선택</span>',
+    pivot: '<span class="phase-tag phase-pivot">피벗 확정</span>',
+    compare: '<span class="phase-tag phase-compare">비교</span>',
+    swap: '<span class="phase-tag phase-swap">교환</span>',
+    placed: '<span class="phase-tag phase-done">피벗 확정</span>',
+    partitioned: '<span class="phase-tag phase-place">분할 완료</span>',
+    narrow: '<span class="phase-tag phase-pivot">범위 축소</span>',
+    subSorted: '<span class="phase-tag phase-done">구간 완료</span>',
+    found: '<span class="phase-tag phase-done">발견 ✓</span>',
+    done: '<span class="phase-tag phase-done">완료 ✓</span>'
+  };
+
   function renderStep(step) {
     const barArea = document.getElementById('barArea');
     const log = document.getElementById('log');
@@ -512,45 +942,11 @@
     const showNum = step.arr.length <= 15;
     barArea.style.gridTemplateColumns = `repeat(${step.arr.length},1fr)`;
     barArea.innerHTML = step.arr.map((v, idx) => {
-      let cls = 'bar normal';
-      if (step.sortedSet?.has(idx)) {
-        cls = 'bar sorted';
-      } else if (step.left !== undefined && idx >= step.left && idx <= step.right) {
-        cls = 'bar range';
-      }
-      if ((step.type === 'pivot' || step.type === 'median') && idx
-          === step.pivotIdx) {
-        cls = 'bar pivot';
-      }
-      if (step.type === 'compare' && (idx === step.i || idx === step.j)) {
-        cls = 'bar comparing';
-      }
-      if (step.type === 'swap' && (idx === step.i || idx === step.j)) {
-        cls = 'bar swap';
-      }
-      if (step.type === 'placed' && idx === step.pivotIdx) {
-        cls = 'bar sorted';
-      }
-      if (step.type === 'done') {
-        cls = 'bar done';
-      }
+      const cls = barClass(step, idx);
       const h = Math.max(10, Math.round((v / maxVal) * 150));
-      const tc = cls.includes('done') || cls.includes('sorted') ? '#86efac' : cls.includes(
-          'comparing') ? '#67e8f9' : cls.includes('pivot') ? '#93c5fd' : cls.includes('swap')
-          ? '#fcd34d' : cls.includes('range') ? '#7ea3c4' : '#a5b4fc';
-      return `<div class="${cls}" style="height:${h}px"><span style="color:${tc}">${showNum ? v
-          : ''}</span></div>`;
+      return `<div class="${cls}" style="height:${h}px"><span style="color:${textColor(
+          cls)}">${showNum ? v : ''}</span></div>`;
     }).join('');
-    const tagMap = {
-      range: '<span class="phase-tag phase-pivot">범위 설정</span>',
-      median: '<span class="phase-tag phase-pivot">피벗 선택</span>',
-      pivot: '<span class="phase-tag phase-pivot">피벗 확정</span>',
-      compare: '<span class="phase-tag phase-compare">비교</span>',
-      swap: '<span class="phase-tag phase-swap">교환</span>',
-      placed: '<span class="phase-tag phase-done">피벗 확정</span>',
-      subSorted: '<span class="phase-tag phase-done">구간 완료</span>',
-      done: '<span class="phase-tag phase-done">완료 ✓</span>'
-    };
     log.innerHTML = (tagMap[step.type] || '') + (step.msg || '');
   }
 
@@ -570,6 +966,30 @@
     document.getElementById('btnPlay').textContent = '▶ 시작';
   }
 
+  // 소스 코드 문법 강조 (pre.java 의 텍스트를 span 으로 변환)
+  const KW = new Set(
+      ['private', 'static', 'void', 'if', 'else', 'while', 'return', 'final', 'new']);
+  const TY = new Set(['int', 'Random']);
+
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  function highlight(src) {
+    return src.replace(/(\/\/.*)|([A-Za-z_]\w*)(?=\()|([A-Za-z_]\w*)|(\d+)|([\s\S])/g,
+        (m, c, f, w, n, o) => {
+          if (c) { return `<span class="ck">${esc(c)}</span>`; }
+          const word = f || w;
+          if (word) {
+            if (KW.has(word)) { return `<span class="kw">${word}</span>`; }
+            if (TY.has(word)) { return `<span class="ty">${word}</span>`; }
+            return f ? `<span class="fn">${word}</span>` : `<span class="nm">${word}</span>`;
+          }
+          if (n) { return `<span class="nu">${n}</span>`; }
+          return esc(o);
+        });
+  }
+
+  document.querySelectorAll('pre.java').forEach(p => { p.innerHTML = highlight(p.textContent); });
+
   // Event Listeners
   document.getElementById('btnPlay').addEventListener('click', () => {
     if (playing) {
@@ -587,10 +1007,19 @@
     stopPlay();
     tick();
   });
-  document.getElementById('btnReset').addEventListener('click', init);
+  document.getElementById('btnReset').addEventListener('click', newArray);
+  document.getElementById('modeSelect').addEventListener('change', () => {
+    document.getElementById('kGroup').style.display = getMode() === 'select' ? 'flex' : 'none';
+    buildSteps(); // 같은 배열로 방식만 바꿔 비교
+  });
+  document.getElementById('dataSelect').addEventListener('change', newArray);
+  document.getElementById('kSlider').addEventListener('input', e => {
+    document.getElementById('kLabel').textContent = e.target.value;
+    buildSteps();
+  });
   document.getElementById('sizeSlider').addEventListener('input', e => {
     document.getElementById('sizeLabel').textContent = e.target.value;
-    init();
+    newArray();
   });
   document.getElementById('speedSlider').addEventListener('input', e => {
     document.getElementById('speedLabel').textContent = speedNames[e.target.value];
@@ -599,6 +1028,6 @@
       timer = setInterval(tick, speedMap[getSpeed()]);
     }
   });
-  init();
+  newArray();
 </script>
 </html>

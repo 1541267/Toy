@@ -5,6 +5,7 @@ package Study.Algorithm.Sort.Code.ComparisonSort;
 // 하나의 값을 피벗(기준)으로 잡고 피벗보다 왼쪽은 작은 배열, 오른쪽은 큰 배열로 분열(Divide), 재귀적으로 반복
 //  -> 이 과정이 partition 과정 (피벗 기준 재배치 & 분할)
 // 재귀 호출이 진행될 때마다 하나의 원소는 위치가 정해짐
+// 3-way 에서는 재귀 한 번에 "피벗과 같은 값 전부"의 위치가 한꺼번에 확정됨
 
 // 피봇 값을 기준으로 오른쪽에선 작은 값 찾고 킵, 왼쪽에선 큰 값을 찾고 두 값을 스왑
 // 이 과정을 반복, 위의 인덱스가 교차하는 (해당 피봇에서 더 바꿀 값이 없으면) 해당 인덱스와 피봇을 스왑, 위 과정 반복
@@ -13,18 +14,60 @@ package Study.Algorithm.Sort.Code.ComparisonSort;
 // 이 때 배열에서 가장 앞에 있는 값과 중간값을 교환해 준다면 확률적으로 시간 복잡도 O(n log2 n)으로 개선 == 최악의 시간 복잡도가 O(n log2 n)이 되는건 아님
 
 // 해결?: Random 피벗이나 중간값 피벗으로 해결 가능 (완전히 줄일 순 없음 O(n log n)에 가깝게), 왼쪽|오른쪽 피벗보다 항상 Random | 중간값이 더 성능이 좋음
-// -> Random 보단 중간값으로 해결, 중간값은 이미 or 거의 정렬 or 역정렬 된 상황에서 매우 강함
+// -> 중간값은 이미 or 거의 정렬 or 역정렬 된 상황에서 매우 강함
+// 단, 중간값(median-of-3)은 의도적으로 만든 입력(median-of-3 killer)에는 뚫릴 수 있음
+// -> 방어가 목적이면 Random 피벗이 더 확실, 공부|일반 입력에서는 중간값도 충분
+// -> Random 은 nextInt() 호출 비용이 있고 실행마다 성능이 달라짐
+
+// medianOfThree + 2-way partition(arr[j] > pivot, arr[i] <= pivot) 버전의 문제점
+// 1. 이 버전은 "피벗 선택"만 개선한 것이고, 중복 값 문제는 해결하지 못함
+//    -> medianOfThree 는 정렬|역정렬 입력(피벗이 한쪽으로 치우치는 경우)만 막아줌
+// 2. 피벗과 같은 값이 전부 한쪽(왼쪽, 피벗 이하)으로 쏠림
+//    -> 전부 같은 값 | 값의 종류가 적은 입력이면 매번 구간이 1칸씩만 줄어듦
+//    -> 시간 O(n^2), 재귀 깊이 O(n) 이라 StackOverflowError 위험
+//    -> 백준 'K번째 수'(N=5,000,000)에서 실제로 시간초과가 난 원인
+// 3. 피벗과 같은 값도 매번 다시 파티션에 참여함 (이미 위치가 정해졌는데도 재탐색)
+
+// 3-way partition (Dutch National Flag) : 작은 값 | 같은 값 | 큰 값 세 구간으로 분할
+// lt, i, gt 세 포인터로 한 번 훑음, 결과: [left, lt-1] < pivot, [lt, gt] == pivot, [gt+1, right] > pivot
+// arr[i] < pivot : swap(lt++, i++)
+// arr[i] > pivot : swap(i, gt--)  -> 바꿔 온 값은 아직 검사 전이라 i 는 증가시키지 않음 (가장 많이 틀리는 부분)
+// arr[i] == pivot: i++
+// 퀵정렬: quickSort(left, lt-1), quickSort(gt+1, right) -> 같은 값 구간 [lt, gt] 은 이미 제자리라 재귀에서 제외
+// 퀵셀렉트: k 가 [lt, gt] 안이면 바로 종료, 아니면 k 가 있는 쪽만 진행
+// 피벗은 인덱스가 아닌 "값"으로 복사해 두고 사용 (파티션 중 배열이 바뀌어도 기준이 흔들리지 않음)
+// -> 3-way 는 퀵셀렉트 전용이 아니라 퀵정렬에도 똑같이 사용, 파티션 이후의 처리(한쪽 vs 양쪽)만 다름
+// 중복이 많으면 O(n) 에 가까워지고(전부 같은 값이면 한 번에 종료), 중복이 없는 랜덤 데이터에서는
+// Hoare 2-way 보다 swap 이 많아 약간 느릴 수 있음 (arr[i] < pivot 일 때도 swap 하기 때문)
+
+// 피벗 선택(median-of-3 | Random)과 3-way partition 은 대체가 아닌 보완 관계
+// 각 기법이 막아주는 최악 케이스
+// medianOfThree / Random 피벗: 정렬|역정렬 입력 등 피벗이 한쪽으로 치우치는 경우
+// 3-way partition: 중복 값이 많은 경우
+// -> 3-way 만 쓰고 피벗을 항상 arr[left] 로 잡으면 정렬된 입력에서 여전히 O(n^2)
+// -> medianOfThree 만 쓰면 중복에서 무너짐
+// -> 가장 안전한 조합: 피벗 선택(Random | median-of-3) + 3-way partition
+// -> 우선순위를 굳이 매기면 중복에 의한 O(n^2) + StackOverflow 가 치명적이라 3-way 가 더 급함
+// 3-way 에서는 피벗을 arr[left] 로 옮기는 swap 이 필요 없음
+// -> 피벗 "값"만 복사해 두면 되므로 medianOfThree 는 값을 고르는 용도로만 사용 (예: 정렬된 left, mid, right 중 arr[mid] 값)
 
 // 아래 코드 방식은 Hoare Parition (양방향 포인터)이고 Lomuto Parition 방식이 추가로 있음
 // Lomuto 방식은 pivot 이 오른쪽에 고정, 포인터인 i 는 partition 도중 pivot 보다 작은 값이 끝나는 인덱스 위치
 // 두 번째 포인터인 j 는 검사중인 인덱스 위치
 // i = 0 j = 0 부터 검사, j++ 와 pivot 을 비교 후 pivot 보다 작으면 i++ & swap(i, j), 아니면 j++ 로 계속 비교
 // j 가 pivot 앞까지 도달하면 swap(i, pivot) 하며 pivot은 위치 확정, 이후 재귀 호출로 분할 정복
+// Lomuto 도 같은 값을 한쪽으로 몰아서 중복에 약함 (Hoare 는 같은 값에서 양쪽 포인터가 멈추게 짜면 균등 분산)
+// 현재 아래 partition 은 Hoare 변형이지만 arr[j] > pivot, arr[i] <= pivot 이라 같은 값이 왼쪽으로 쏠림
 
 // 시간 복잡도: Best = O(n log n), Avg = O(n log n), Worst = O(n^2)
+// 3-way 는 중복이 많을수록 빨라지고(전부 같은 값이면 O(n)), 중복 때문에 생기는 O(n^2)을 막아줌
+// 퀵셀렉트(K번째 탐색)는 Avg = O(n), Worst = O(n^2) (N + N/2 + N/4 ... ≈ 2N)
 // 공간 복잡도: 주어진 배열 안에서 교환 == O(1), 재귀호출 비용으로 Avg = O(log n), Worst = O(n)
+// 작은 쪽만 재귀, 큰 쪽은 반복문으로 처리하면 스택 깊이를 O(log n)으로 제한 가능
+// 퀵셀렉트는 한쪽만 따라가므로 while 루프로 구현하면 스택 문제 자체가 없음
 // 장점: 불필요한 데이터의 이동을 줄이고 먼 거리의 데이터를 교환, 한 번 결정되니 피벗들이 추 후 연산에서 제외, 시간 복잡도가 O(n log n)의 다른 알고리즘 보다 가장 빠릅
 // 단점: 불안정 정렬, 정렬된 배열에 대해선 Quick Sort의 불균형 분할에 의해 오히려 더 많이 걸림
+// 단점: 중복 값이 많으면 2-way 파티션은 불균형 분할(O(n^2)) -> 3-way 로 해결
 
 // 평균적으로 가장 빠른 정렬 & CPU Cache 를 잘 활용해
 // Primitive 배열 (메모리상에 데이터를 연속으로 저장하는 타입들, char, int ...),
@@ -159,6 +202,92 @@ public class _1_4_Quick {
     return i;
   }
 }
+
+//   3-way partition quick sort
+//   private static final DataInputStream inputStream = new DataInputStream(System.in);
+//   private static final byte[] byteBuffer = new byte[1 << 16];
+//   private static int len = 0, ptr = 0;
+//
+//   private static int readByte() throws IOException {
+//     if (ptr == len) {
+//       len = inputStream.read(byteBuffer, 0, byteBuffer.length);
+//       ptr = 0;
+//       if (len <= 0) {
+//         len = 0;
+//         return -1;
+//       }
+//     }
+//     return byteBuffer[ptr++];
+//   }
+//
+//   private static int readNumber() throws IOException {
+//     int c = readByte();
+//     while (c != -1 && c <= ' ') {
+//       c = readByte(); // 공백, 개행 건너뜀
+//     }
+//
+//     boolean negative = false;
+//     if (c == '-') {
+//       negative = true;
+//       c = readByte();
+//     }
+//
+//     int value = 0;
+//     while (c >= '0' && c <= '9') {
+//       value = value * 10 + (c - '0');
+//       c = readByte();
+//     }
+//     return negative ? -value : value;
+//   }
+//
+//   public static void main(String[] args) throws IOException {
+//     int n = readNumber();
+//     int k = readNumber();
+//     int[] arr = new int[n];
+//     for (int i = 0; i < n; i++) {
+//       arr[i] = readNumber();
+//     }
+//
+//     System.out.println(quickSelectSort(arr, k - 1));
+//   }
+//
+//   private static final Random rd = new Random();
+//
+//   private static int quickSelectSort(int[] arr, int k) {
+//     int left = 0, right = arr.length - 1;
+//
+//     while (left < right) {
+//       int pivot = arr[left + rd.nextInt(right - left + 1)];
+//
+//       int lt = left, i = left, gt = right;
+//
+//       while (i <= gt) {
+//         if (arr[i] < pivot) {
+//           swap(arr, lt++, i++);
+//         } else if (arr[i] > pivot) {
+//           swap(arr, i, gt--);
+//         } else {
+//           i++;
+//         }
+//       }
+//
+//       if (k < lt) {
+//         right = lt - 1;
+//       } else if (k > gt) {
+//         left = gt + 1;
+//       } else {
+//         return pivot;
+//       }
+//     }
+//     return arr[left];
+//   }
+//
+//   private static void swap(int[] arr, int i, int j) {
+//     int temp = arr[i];
+//     arr[i] = arr[j];
+//     arr[j] = temp;
+//   }
+// }
 
 // 피벗이 왼쪽에 고정 -> 이미 정렬된 경우 비효율, O(n^2)
 // public class _1_4_Quick {
