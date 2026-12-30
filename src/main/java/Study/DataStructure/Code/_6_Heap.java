@@ -200,7 +200,7 @@ public class _6_Heap {
 
       // 간소화, siftUp & siftDown 을 조건없이 호출해도
       // 재구성이 필요 없는 경우 바로 멈추기 때문에 문제는 없으나 분기 표기
-      if (higherPriority(arr.get(index), arr.get(parentIdx))) {
+      if (higherPriority(index, parentIdx)) {
         siftUp(index);
       } else {
         siftDown(index);
@@ -230,7 +230,7 @@ public class _6_Heap {
         // }
 
         // 간소화
-        if (!higherPriority(arr.get(childIdx), arr.get(parentIdx))) {break;}
+        if (!higherPriority(childIdx, parentIdx)) {break;}
 
         swap(childIdx, parentIdx);
         childIdx = parentIdx;
@@ -274,11 +274,11 @@ public class _6_Heap {
         int target = left;
 
         // 간소화
-        if (right < size && higherPriority(arr.get(right), arr.get(left))) {
+        if (right < size && higherPriority(right, left)) {
           target = right;
         }
 
-        if (!higherPriority(arr.get(target), arr.get(parent))) {break;}
+        if (!higherPriority(target, parent)) {break;}
 
         swap(parent, target);
         parent = target;
@@ -292,7 +292,10 @@ public class _6_Heap {
     }
 
     // a 가 b 보다 루트에 가까워야 하는가 비교
-    private boolean higherPriority(E a, E b) {
+    private boolean higherPriority(int index1, int index2) {
+      E a = arr.get(index1);
+      E b = arr.get(index2);
+
       return type == HeapType.MAX
           ? a.compareTo(b) > 0
           : a.compareTo(b) < 0;
