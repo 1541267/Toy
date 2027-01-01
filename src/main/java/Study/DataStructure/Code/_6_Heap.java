@@ -1,6 +1,7 @@
 package Study.DataStructure.Code;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.NoSuchElementException;
 
 /*
@@ -130,8 +131,6 @@ public class _6_Heap {
     }
 
     private void buildHeap(ArrayList<E> newArr) {
-      arr = new ArrayList<>();
-
       // 기존 arr에 있을 수 있는 null 방어
       if (newArr != null) {
         for (E data : newArr) {
@@ -146,9 +145,7 @@ public class _6_Heap {
     // heap sort와 다르게 맨 뒤에 삽입 후 부모와 값 비교하며 힙 구성
     public void insert(E e) {
       incomingDataCheck(e);
-
       arr.add(e);
-
       siftUp(size() - 1);
     }
 
@@ -215,7 +212,7 @@ public class _6_Heap {
     }
 
     // 배열 끝 부터 추가 & 부모와 비교하며 규칙 위반 시 위로 교환(swap) 반복
-    // maxHeap은 자식이 부모보다 작은 경우, minHeap 은 반대
+    // maxHeap은 자식이 부모보다 큰 경우, minHeap 은 반대
     private void siftUp(int childIdx) {
       while (childIdx > 0) {
         int parentIdx = (childIdx - 1) / 2;
@@ -232,7 +229,7 @@ public class _6_Heap {
         // 간소화
         if (!higherPriority(childIdx, parentIdx)) {break;}
 
-        swap(childIdx, parentIdx);
+        Collections.swap(arr, childIdx, parentIdx);
         childIdx = parentIdx;
       }
     }
@@ -280,15 +277,9 @@ public class _6_Heap {
 
         if (!higherPriority(target, parent)) {break;}
 
-        swap(parent, target);
+        Collections.swap(arr, parent, target);
         parent = target;
       }
-    }
-
-    private void swap(int i, int j) {
-      E temp = arr.get(i);
-      arr.set(i, arr.get(j));
-      arr.set(j, temp);
     }
 
     // a 가 b 보다 루트에 가까워야 하는가 비교

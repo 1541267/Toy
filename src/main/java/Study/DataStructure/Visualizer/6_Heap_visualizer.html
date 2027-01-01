@@ -458,8 +458,6 @@
 <span class="kw">private</span> <span class="kw">void</span> <span class="fn">buildHeap</span>(<span
               class="ty">ArrayList</span>&lt;<span class="ty">E</span>&gt; <span
               class="nm">newArr</span>) {
-  <span class="nm">arr</span> = <span class="kw">new</span> <span class="ty">ArrayList</span>&lt;&gt;();
-
   <span class="ck">// 기존 arr에 있을 수 있는 null 방어</span>
   <span class="kw">if</span> (<span class="nm">newArr</span> != <span class="kw">null</span>) {
     <span class="kw">for</span> (<span class="ty">E</span> <span class="nm">data</span> : <span
@@ -469,7 +467,7 @@
     }
   }
 
-  <span class="kw">for</span> (<span class="kw">int</span> <span class="nm">i</span> = (<span
+  <span class="kw">for</span> (<span class="ty">int</span> <span class="nm">i</span> = (<span
               class="fn">size</span>() / <span class="nu">2</span>) - <span
               class="nu">1</span>; <span class="nm">i</span> &gt;= <span class="nu">0</span>; <span
               class="nm">i</span>--) {<span class="fn">siftDown</span>(<span class="nm">i</span>);}
@@ -484,18 +482,16 @@
 <span class="kw">public</span> <span class="kw">void</span> <span class="fn">insert</span>(<span
               class="ty">E</span> <span class="nm">e</span>) {
   <span class="fn">incomingDataCheck</span>(<span class="nm">e</span>);
-
   <span class="nm">arr</span>.<span class="fn">add</span>(<span class="nm">e</span>);
-
   <span class="fn">siftUp</span>(<span class="fn">size</span>() - <span class="nu">1</span>);
 }
 
 <span class="ck">// 배열 끝 부터 추가 &amp; 부모와 비교하며 규칙 위반 시 위로 교환(swap) 반복</span>
-<span class="ck">// maxHeap은 자식이 부모보다 작은 경우, minHeap 은 반대</span>
+<span class="ck">// maxHeap은 자식이 부모보다 큰 경우, minHeap 은 반대</span>
 <span class="kw">private</span> <span class="kw">void</span> <span class="fn">siftUp</span>(<span
-              class="kw">int</span> <span class="nm">childIdx</span>) {
+              class="ty">int</span> <span class="nm">childIdx</span>) {
   <span class="kw">while</span> (<span class="nm">childIdx</span> &gt; <span class="nu">0</span>) {
-    <span class="kw">int</span> <span class="nm">parentIdx</span> = (<span
+    <span class="ty">int</span> <span class="nm">parentIdx</span> = (<span
               class="nm">childIdx</span> - <span class="nu">1</span>) / <span class="nu">2</span>;
 
     <span class="ck">// // 자식이 작음 = maxHeap 구조 만족</span>
@@ -513,7 +509,9 @@
     <span class="kw">if</span> (!<span class="fn">higherPriority</span>(<span
               class="nm">childIdx</span>, <span class="nm">parentIdx</span>)) {<span class="kw">break</span>;}
 
-    <span class="fn">swap</span>(<span class="nm">childIdx</span>, <span class="nm">parentIdx</span>);
+    <span class="ty">Collections</span>.<span class="fn">swap</span>(<span
+              class="nm">arr</span>, <span class="nm">childIdx</span>, <span
+              class="nm">parentIdx</span>);
     <span class="nm">childIdx</span> = <span class="nm">parentIdx</span>;
   }
 }</pre>
@@ -534,14 +532,14 @@
 
 <span class="ck">// heapify (sift down), siftUp의 반대진행</span>
 <span class="kw">private</span> <span class="kw">void</span> <span class="fn">siftDown</span>(<span
-              class="kw">int</span> <span class="nm">i</span>) {
-  <span class="kw">int</span> <span class="nm">parent</span> = <span class="nm">i</span>;
-  <span class="kw">int</span> <span class="nm">size</span> = <span class="fn">size</span>();
+              class="ty">int</span> <span class="nm">i</span>) {
+  <span class="ty">int</span> <span class="nm">parent</span> = <span class="nm">i</span>;
+  <span class="ty">int</span> <span class="nm">size</span> = <span class="fn">size</span>();
 
   <span class="kw">while</span> (<span class="kw">true</span>) {
-    <span class="kw">int</span> <span class="nm">left</span> = <span class="nu">2</span> * <span
+    <span class="ty">int</span> <span class="nm">left</span> = <span class="nu">2</span> * <span
               class="nm">parent</span> + <span class="nu">1</span>;
-    <span class="kw">int</span> <span class="nm">right</span> = <span class="nu">2</span> * <span
+    <span class="ty">int</span> <span class="nm">right</span> = <span class="nu">2</span> * <span
               class="nm">parent</span> + <span class="nu">2</span>;
 
     <span class="ck">// 왼쪽도 없으면 종료, 완전 이진 트리로 오른쪽 존재 불가</span>
@@ -570,7 +568,7 @@
     <span class="ck">// }</span>
 
     <span class="ck">// swap 할 타겟</span>
-    <span class="kw">int</span> <span class="nm">target</span> = <span class="nm">left</span>;
+    <span class="ty">int</span> <span class="nm">target</span> = <span class="nm">left</span>;
 
     <span class="ck">// 간소화</span>
     <span class="kw">if</span> (<span class="nm">right</span> &lt; <span class="nm">size</span> &amp;&amp; <span
@@ -583,7 +581,8 @@
               class="nm">target</span>, <span class="nm">parent</span>)) {<span
               class="kw">break</span>;}
 
-    <span class="fn">swap</span>(<span class="nm">parent</span>, <span class="nm">target</span>);
+    <span class="ty">Collections</span>.<span class="fn">swap</span>(<span
+              class="nm">arr</span>, <span class="nm">parent</span>, <span class="nm">target</span>);
     <span class="nm">parent</span> = <span class="nm">target</span>;
   }
 }</pre>
@@ -675,29 +674,18 @@
           <div class="dot" style="background:#5eead4"></div>
           헬퍼 메서드
         </div>
-        <pre><span class="kw">public</span> <span class="kw">int</span> <span class="fn">size</span>() {<span
+        <pre><span class="kw">public</span> <span class="ty">int</span> <span class="fn">size</span>() {<span
             class="kw">return</span> <span class="kw">this</span>.<span class="nm">arr</span>.<span
             class="fn">size</span>();}
 
-<span class="kw">public</span> <span class="kw">boolean</span> <span
+<span class="kw">public</span> <span class="ty">boolean</span> <span
               class="fn">isEmpty</span>() {<span class="kw">return</span> <span
               class="nm">arr</span>.<span class="fn">isEmpty</span>();}
 
-<span class="kw">private</span> <span class="kw">void</span> <span class="fn">swap</span>(<span
-              class="kw">int</span> <span class="nm">i</span>, <span class="kw">int</span> <span
-              class="nm">j</span>) {
-  <span class="ty">E</span> <span class="nm">temp</span> = <span class="nm">arr</span>.<span
-              class="fn">get</span>(<span class="nm">i</span>);
-  <span class="nm">arr</span>.<span class="fn">set</span>(<span class="nm">i</span>, <span
-              class="nm">arr</span>.<span class="fn">get</span>(<span class="nm">j</span>));
-  <span class="nm">arr</span>.<span class="fn">set</span>(<span class="nm">j</span>, <span
-              class="nm">temp</span>);
-}
-
 <span class="ck">// a 가 b 보다 루트에 가까워야 하는가 비교</span>
-<span class="kw">private</span> <span class="kw">boolean</span> <span
-              class="fn">higherPriority</span>(<span class="kw">int</span> <span
-              class="nm">index1</span>, <span class="kw">int</span> <span class="nm">index2</span>) {
+<span class="kw">private</span> <span class="ty">boolean</span> <span
+              class="fn">higherPriority</span>(<span class="ty">int</span> <span
+              class="nm">index1</span>, <span class="ty">int</span> <span class="nm">index2</span>) {
   <span class="ty">E</span> <span class="nm">a</span> = <span class="nm">arr</span>.<span
               class="fn">get</span>(<span class="nm">index1</span>);
   <span class="ty">E</span> <span class="nm">b</span> = <span class="nm">arr</span>.<span
@@ -738,17 +726,17 @@
 }
 
 <span class="kw">private</span> <span class="kw">void</span> <span class="fn">printHeap</span>(<span
-              class="kw">int</span> <span class="nm">index</span>, <span
+              class="ty">int</span> <span class="nm">index</span>, <span
               class="ty">String</span> <span class="nm">prefix</span>) {
 
-  <span class="kw">int</span> <span class="nm">left</span> = <span class="nm">index</span> * <span
+  <span class="ty">int</span> <span class="nm">left</span> = <span class="nm">index</span> * <span
               class="nu">2</span> + <span class="nu">1</span>;
-  <span class="kw">int</span> <span class="nm">right</span> = <span class="nm">index</span> * <span
+  <span class="ty">int</span> <span class="nm">right</span> = <span class="nm">index</span> * <span
               class="nu">2</span> + <span class="nu">2</span>;
 
-  <span class="kw">boolean</span> <span class="nm">hasLeft</span> = <span class="nm">left</span> &lt; <span
+  <span class="ty">boolean</span> <span class="nm">hasLeft</span> = <span class="nm">left</span> &lt; <span
               class="fn">size</span>();
-  <span class="kw">boolean</span> <span class="nm">hasRight</span> = <span class="nm">right</span> &lt; <span
+  <span class="ty">boolean</span> <span class="nm">hasRight</span> = <span class="nm">right</span> &lt; <span
               class="fn">size</span>();
 
   <span class="kw">if</span> (<span class="nm">hasLeft</span>) {
