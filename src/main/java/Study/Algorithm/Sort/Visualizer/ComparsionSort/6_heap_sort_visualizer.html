@@ -30,7 +30,7 @@
     color: var(--tag-blue-text);
   }
 
-  .phase-heapify {
+  .phase-siftDown {
     background: var(--tag-cyan-bg);
     color: var(--tag-cyan-text);
   }
@@ -73,7 +73,7 @@
           <li><strong>완전 이진 트리</strong> 형태의 Heap 자료구조를 이용한 정렬</li>
           <li>최대 힙(Max Heap)을 구성(Build)해 루트(배열의 첫 번째 요소)에 최댓값을 위치(Extract)</li>
           <li>루트와 마지막 원소를 Swap 후 힙 크기 1 감소</li>
-          <li>힙 크기가 1이 될 때까지 <strong>Heapify &amp; Swap 반복</strong> -> 오름차순 정렬</li>
+          <li>힙 크기가 1이 될 때까지 <strong>siftDown &amp; Swap 반복</strong> -> 오름차순 정렬</li>
           <li>부모 인덱스 <strong>i</strong> -> 왼쪽 자식 <strong>2i+1</strong>, 오른쪽 자식 <strong>2i+2</strong>
           </li>
           <li>최댓값/최솟값을 여러 번 꺼내야 할 때 사용 (게임 랭킹, 우선순위 큐, 스케줄러)</li>
@@ -82,11 +82,11 @@
       </div>
 
       <div class="note-card">
-        <h3>🔎 Bottom-Up Heapify (Floyd), Top-Down Heapify 차이</h3>
+        <h3>🔎 Bottom-Up siftDown (Floyd), Top-Down siftDown 차이</h3>
         <ul>
           <li>Bottom-Up (Floyd 방식)
             <ul>
-              <li> 이미 존재하는 배열을 heapify-down으로 정리, 전체 구조를 한 번에 구성, Build Heap 시간복잡도 O(n)</li>
+              <li> 이미 존재하는 배열을 siftDown-down으로 정리, 전체 구조를 한 번에 구성, Build Heap 시간복잡도 O(n)</li>
             </ul>
           </li>
           <li>Top-Down (Insertion 방식)
@@ -146,7 +146,7 @@
           </li>
           <li>때문에 같은 O(n log n) 퀵 정렬, 합병 정렬에 비해 더 많은 연산 필요
             <ul>
-              <li>Heapify 하나당 depth = O(log n) & extract를 n번 수행 2 log n 수준의 비교/이동이 반복</li>
+              <li>siftDown 하나당 depth = O(log n) & extract를 n번 수행 2 log n 수준의 비교/이동이 반복</li>
               <li>퀵 정렬은 특히 연속된 메모리 접근으로 캐시 친화적이기 때문에 Heap Sort가 느린 경우가 많음</li>
             </ul>
           </li>
@@ -246,7 +246,7 @@
       <span class="kw">for</span> (<span class="ty">int</span> <span class="nm">i</span> = <span
               class="nm">n</span> / <span class="nu">2</span> - <span class="nu">1</span>; <span
               class="nm">i</span> &gt;= <span class="nu">0</span>; <span class="nm">i</span>--) {
-        <span class="fn">heapify</span>(<span class="nm">arr</span>, <span
+        <span class="fn">siftDown</span>(<span class="nm">arr</span>, <span
               class="nm">n</span>, <span
               class="nm">i</span>);
       }
@@ -261,7 +261,7 @@
   }
 
   <span class="ck">// ② Sort: 루트(최댓값)를 마지막 원소와 교환</span>
-  <span class="ck">// 힙 크기 1 감소 -> heapify 반복 -> O(n log n)</span>
+  <span class="ck">// 힙 크기 1 감소 -> siftDown 반복 -> O(n log n)</span>
   <span class="kw">for</span> (<span class="ty">int</span> <span class="nm">i</span> = <span
               class="nm">n</span> - <span class="nu">1</span>; <span class="nm">i</span> &gt; <span
               class="nu">0</span>; <span class="nm">i</span>--) {
@@ -269,7 +269,7 @@
     <span class="fn">swap</span>(<span class="nm">arr</span>, <span class="nu">0</span>, <span
               class="nm">i</span>);
     <span class="ck">// 축소된 힙에서 루트부터 재구성</span>
-    <span class="fn">heapify</span>(<span class="nm">arr</span>, <span class="nm">i</span>, <span
+    <span class="fn">siftDown</span>(<span class="nm">arr</span>, <span class="nm">i</span>, <span
               class="nu">0</span>);
   }
 }
@@ -321,12 +321,12 @@
       <div class="code-panel">
         <div class="code-panel-header">
           <div class="dot" style="background:#67e8f9"></div>
-          heapify() - 최대 힙 속성 재구성
+          siftDown() - 최대 힙 속성 재구성
         </div>
         <pre><span class="ck">// 현재 노드를 기준으로 최대 힙 속성을</span>
 <span class="ck">// 만족하도록 아래 방향으로 재구성</span>
 <span class="ck">// 시간복잡도: O(log n)</span>
-<span class="kw">private static void</span> <span class="fn">heapify</span>(
+<span class="kw">private static void</span> <span class="fn">siftDown</span>(
     <span class="ty">int</span>[] <span class="nm">arr</span>, <span class="ty">int</span> <span
               class="nm">n</span>, <span class="ty">int</span> <span class="nm">i</span>) {
 
@@ -354,7 +354,7 @@
     <span class="fn">swap</span>(<span class="nm">arr</span>, <span class="nm">p</span>, <span
               class="nm">i</span>);
     <span class="ck">// 교환된 위치에서 재귀</span>
-    <span class="fn">heapify</span>(<span class="nm">arr</span>, <span class="nm">n</span>, <span
+    <span class="fn">siftDown</span>(<span class="nm">arr</span>, <span class="nm">n</span>, <span
               class="nm">p</span>);
   }
 }</pre>
@@ -395,7 +395,7 @@
   }
 
   // Step generator - Build Heap + Sort 한 흐름
-  // mode: 'bottom-up' (heapify, Floyd) | 'top-down' (siftUp, Insertion)
+  // mode: 'bottom-up' (siftDown, Floyd) | 'top-down' (siftUp, Insertion)
   function generateSteps(src, mode) {
     const steps = [];
     const a = [...src];
@@ -406,14 +406,14 @@
       steps.push({type, arr: [...a], sortedSet: new Set(sorted), msg, ...extra});
     }
 
-    // ── heapify (재귀, 스텝 기록) - Bottom-Up 방식 & Sort 단계 공통 ──
-    function heapify(heapSize, i) {
+    // ── siftDown (재귀, 스텝 기록) - Bottom-Up 방식 & Sort 단계 공통 ──
+    function siftDown(heapSize, i) {
       let p = i;
       const l = i * 2 + 1;
       const r = i * 2 + 2;
 
-      push('heapify', {hi: i, l: l < heapSize ? l : -1, r: r < heapSize ? r : -1, heapSize},
-          `heapify(${i}): 부모 arr[${i}]=${a[i]}`
+      push('siftDown', {hi: i, l: l < heapSize ? l : -1, r: r < heapSize ? r : -1, heapSize},
+          `siftDown(${i}): 부모 arr[${i}]=${a[i]}`
           + (l < heapSize ? `  왼쪽[${l}]=${a[l]}` : '')
           + (r < heapSize ? `  오른쪽[${r}]=${a[r]}` : ''));
 
@@ -429,8 +429,8 @@
             `Swap arr[${i}]=${a[i]} ↔ arr[${p}]=${a[p]}  (부모 < 자식)`);
         [a[i], a[p]] = [a[p], a[i]];
         push('swapped', {hi: p, heapSize},
-            `Swap 완료 -> 재귀 heapify(${p})`);
-        heapify(heapSize, p);
+            `Swap 완료 -> 재귀 siftDown(${p})`);
+        siftDown(heapSize, p);
       } else {
         push('no-swap', {hi: i, heapSize},
             `arr[${i}]=${a[i]} 이 자식보다 크거나 같음 -> Swap 불필요`);
@@ -474,28 +474,28 @@
       }
     } else {
       push('build-start', {heapSize: n},
-          '① Build Max Heap 시작 (Bottom-Up / Floyd) - 마지막 부모부터 루트(0) 방향으로 heapify');
+          '① Build Max Heap 시작 (Bottom-Up / Floyd) - 마지막 부모부터 루트(0) 방향으로 siftDown');
 
       for (let i = Math.floor(n / 2) - 1; i >= 0; i--) {
         push('build-iter', {hi: i, heapSize: n},
-            `Build Heap: heapify(${i}) 호출  (마지막 부모: ${Math.floor(n / 2) - 1}, 루트: 0)`);
-        heapify(n, i);
+            `Build Heap: siftDown(${i}) 호출  (마지막 부모: ${Math.floor(n / 2) - 1}, 루트: 0)`);
+        siftDown(n, i);
       }
     }
 
     push('build-done', {heapSize: n},
         '✅ Build Max Heap 완료! 루트(arr[0])에 최댓값 위치 -> ② Sort 단계 시작');
 
-    // ── ② Sort (두 방식 공통 - 항상 heapify 사용) ──
+    // ── ② Sort (두 방식 공통 - 항상 siftDown 사용) ──
     for (let i = n - 1; i > 0; i--) {
       push('extract', {swapA: 0, swapB: i, heapSize: i + 1},
           `루트 arr[0]=${a[0]} ↔ 마지막 arr[${i}]=${a[i]} Swap -> arr[${i}] 위치 확정`);
       [a[0], a[i]] = [a[i], a[0]];
       sorted.add(i);
       push('extracted', {heapSize: i},
-          `arr[${i}]=${a[i]} 정렬 확정 ✓  힙 크기 ${i + 1} -> ${i}  -> heapify(0) 수행`);
+          `arr[${i}]=${a[i]} 정렬 확정 ✓  힙 크기 ${i + 1} -> ${i}  -> siftDown(0) 수행`);
       if (i > 1) {
-        heapify(i, 0);
+        siftDown(i, 0);
       }
     }
 
@@ -530,12 +530,12 @@
         cls = 'bar root';
       }
 
-      // heapify 대상 부모
-      if ((step.type === 'heapify' || step.type === 'no-swap') && idx === step.hi) {
+      // siftDown 대상 부모
+      if ((step.type === 'siftDown' || step.type === 'no-swap') && idx === step.hi) {
         cls = 'bar parent';
       }
       // 자식 노드
-      if (step.type === 'heapify' &&
+      if (step.type === 'siftDown' &&
           ((step.l !== undefined && idx === step.l) ||
               (step.r !== undefined && idx === step.r)) &&
           idx >= 0 && idx < hs) {
@@ -576,12 +576,12 @@
     const tagMap = {
       'build-start': '<span class="phase-tag phase-build">Build Heap</span>',
       'build-iter': '<span class="phase-tag phase-build">Build</span>',
-      'heapify': '<span class="phase-tag phase-heapify">Heapify</span>',
+      'siftDown': '<span class="phase-tag phase-siftDown">siftDown</span>',
       'swap': '<span class="phase-tag phase-swap">Swap</span>',
       'swapped': '<span class="phase-tag phase-swap">Swap 완료</span>',
-      'no-swap': '<span class="phase-tag phase-heapify">비교</span>',
-      'siftup-compare': '<span class="phase-tag phase-heapify">비교</span>',
-      'siftup-stop': '<span class="phase-tag phase-heapify">종료</span>',
+      'no-swap': '<span class="phase-tag phase-siftDown">비교</span>',
+      'siftup-compare': '<span class="phase-tag phase-siftDown">비교</span>',
+      'siftup-stop': '<span class="phase-tag phase-siftDown">종료</span>',
       'siftup-moved': '<span class="phase-tag phase-swap">이동</span>',
       'build-done': '<span class="phase-tag phase-sort">힙 완성 ✓</span>',
       'extract': '<span class="phase-tag phase-swap">루트 추출</span>',
