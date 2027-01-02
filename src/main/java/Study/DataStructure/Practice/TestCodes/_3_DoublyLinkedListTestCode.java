@@ -5,7 +5,7 @@ public class _3_DoublyLinkedListTestCode {
   public static void main(String[] args) {
     System.out.println("""
 
-        static final Class<? extends RuntimeException> NULL_EXCEPTION = IllegalArgumentException.class;
+        static final Class<? extends RuntimeException> NULL_EXCEPTION = NullPointerException.class;
 
         public static void main(String[] args) {
           testEmpty();               // 빈 리스트

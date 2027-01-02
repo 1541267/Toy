@@ -20,7 +20,7 @@ package Study.DataStructure.Code;
     -> 각 버킷에 연결리스트(Entry 체인)를 두고, 충돌한 원소들을 그 체인에 이어붙임
     -> 버킷 배열은 동적 배열처럼 resize 대상, 각 버킷 내부는 단일 연결리스트 구조(Entry.next)
     -> put(): 버킷이 비어있으면 새 Entry 삽입 / 비어있지 않으면 체인 순회하며 동일 key 존재 여부 확인
-      --> 동일 key 존재 시 value만 교체 (덮어쓰기), 없으면 체인 끝에 새 Entry 연결
+      --> 동일 key 존재 시 value만 교체 (덮어쓰기), 없으면 체인 맨 앞에 새 Entry 연결 (head 삽입)
       --> 기존 key가 있으면 이전 value를 반환, 새 key면 null 반환 (덮어쓰기 여부를 반환값으로 확인 가능)
       --> key 비교는 ==이 아닌 .equals() 사용 (참조 동일성이 아닌 논리적 동일성 비교가 목적)
     -> get()/containsKey(): 버킷 접근 후 체인을 순회하며 key.equals() 비교
@@ -63,11 +63,10 @@ package Study.DataStructure.Code;
       --> 삽입 위치를 찾기 위해 O(체인 길이) 순회 필요
       --> 체인 내 순서가 삽입 순서 그대로 유지됨
 
-    -> 현재 구현은 put은 tail 삽입, resize 재배치는 head 삽입을 혼용
+    -> 현재 구현은 put과 resize 재배치 모두 head 삽입 사용
       --> resize 재배치 대상은 이미 key 중복이 없음이 보장된 Entry들이라 key 존재 확인 탐색이 필요 없음 -> head 삽입이면 순회 없이 진짜 O(1)
       --> 기존 tail 삽입 재배치는 새 버킷의 체인 끝까지 매번 순회하므로 체인이 길면 O(L^2)
-      --> 대신 재배치 후 체인 내 순서가 역전됨 (HashMap은 원래 순서를 보장하지 않는 자료구조라 문제 없음)
-      --> 따라서 put 기준 삽입 순서 유지는 resize가 일어나기 전까지만 성립
+      --> 체인 순서는 삽입 순서와 다름 (HashMap은 순서를 보장하지 않으므로 문제 없음)
       --> 단일 스레드에서는 head 삽입 재배치가 안전, Java 7의 순환 참조 버그는 멀티스레드 동시 resize에서 발생
 
     -> 실제 Java HashMap의 선택: Java 7까지는 head 삽입 -> Java 8부터 tail 삽입으로 변경
@@ -86,6 +85,8 @@ package Study.DataStructure.Code;
       --> 현재 구현은 floorMod로 임의의 capacity를 허용하는 단순화된 방식
     -> HashSet은 내부적으로 HashMap<E, Object>를 감싸 구현 (value 자리를 더미 값으로 고정)
 */
+
+import java.util.Objects;
 
 public class _7_1_Chaining_Based_HashMap {
 
@@ -125,46 +126,74 @@ public class _7_1_Chaining_Based_HashMap {
 
     public boolean isEmpty() {return size == 0;}
 
+    // 개선된 put()
     public V put(K incomingKey, V inComingValue) {
-      incomingValueCheck(inComingValue);
+      Objects.requireNonNull(incomingKey, "Null Key 시도");
+      Objects.requireNonNull(inComingValue, "Null Value 시도");
 
       int hashedIdx = hash(incomingKey);
 
-      Entry<K, V> entry = bucket[hashedIdx];
-
-      // 추가가 되었을 때만 resize() 할 플래그
-      boolean isAdded = false;
-      V oldValue = null;
-
-      if (entry == null) {
-        bucket[hashedIdx] = new Entry<>(incomingKey, inComingValue);
-        isAdded = true;
-      } else {
-
-        while (true) {
-          if (entry.key.equals(incomingKey)) {
-            oldValue = entry.value;
-            entry.value = inComingValue;
-            break;
-          }
-
-          if (entry.next == null) {
-            entry.next = new Entry<>(incomingKey, inComingValue);
-            isAdded = true;
-            break;
-          }
-          entry = entry.next;
+      // key로 저장된 엔트리가 있는 경우
+      for (Entry<K, V> entry = bucket[hashedIdx]; entry != null; entry = entry.next) {
+        if (entry.key.equals(incomingKey)) {
+          V oldValue = entry.value;
+          entry.value = inComingValue;
+          return oldValue;
         }
       }
-      if (isAdded) {
-        size++;
-        resize();
-      }
-      return oldValue;
+
+      // 없을 경우 head 삽입
+      Entry<K, V> newEntry = new Entry<>(incomingKey, inComingValue);
+      newEntry.next = bucket[hashedIdx];
+      bucket[hashedIdx] = newEntry;
+
+      size++;
+      resize();
+      return null;
     }
 
-    public V get(K incomingKey) {
+    // 과정 확인용
+    // public V put(K incomingKey, V inComingValue) {
+    //   Objects.requireNonNull(incomingKey, "Null Key 시도");
+    //   Objects.requireNonNull(inComingValue, "Null Value 시도");
+    //
+    //   int hashedIdx = hash(incomingKey);
+    //
+    //   Entry<K, V> entry = bucket[hashedIdx];
+    //
+    //   // 추가가 되었을 때만 resize() 할 플래그
+    //   boolean isAdded = false;
+    //   V oldValue = null;
+    //
+    //   if (entry == null) {
+    //     bucket[hashedIdx] = new Entry<>(incomingKey, inComingValue);
+    //     isAdded = true;
+    //   } else {
+    //
+    //     while (true) {
+    //       if (entry.key.equals(incomingKey)) {
+    //         oldValue = entry.value;
+    //         entry.value = inComingValue;
+    //         break;
+    //       }
+    //
+    //       if (entry.next == null) {
+    //         entry.next = new Entry<>(incomingKey, inComingValue);
+    //         isAdded = true;
+    //         break;
+    //       }
+    //       entry = entry.next;
+    //     }
+    //   }
+    //   if (isAdded) {
+    //     size++;
+    //     resize();
+    //   }
+    //   return oldValue;
+    // }
 
+    public V get(K incomingKey) {
+      Objects.requireNonNull(incomingKey, "Null Key 시도");
       int hashedIdx = hash(incomingKey);
 
       if (bucket[hashedIdx] == null) {return null;}
@@ -211,30 +240,33 @@ public class _7_1_Chaining_Based_HashMap {
       }
     }
 
-    public boolean containsKey(K incomingKey) {
-      int hashedIdx = hash(incomingKey);
+    // 아래 코드를 get() 재사용으로 대체 가능
+    public boolean containsKey(K key) {return get(key) != null;}
 
-      if (bucket[hashedIdx] != null) {
-        Entry<K, V> entry = bucket[hashedIdx];
-
-        while (true) {
-          if (entry.key.equals(incomingKey)) {
-            return true;
-          } else {
-
-            if (entry.next == null) {
-              break;
-            }
-            entry = entry.next;
-          }
-        }
-      }
-      return false;
-    }
+    // public boolean containsKey(K incomingKey) {
+    //   int hashedIdx = hash(incomingKey);
+    //
+    //   if (bucket[hashedIdx] != null) {
+    //     Entry<K, V> entry = bucket[hashedIdx];
+    //
+    //     while (true) {
+    //       if (entry.key.equals(incomingKey)) {
+    //         return true;
+    //       } else {
+    //
+    //         if (entry.next == null) {
+    //           break;
+    //         }
+    //         entry = entry.next;
+    //       }
+    //     }
+    //   }
+    //   return false;
+    // }
 
     // key -> 버킷 인덱스로 변환
     private int hash(K incomingKey) {
-      incomingKeyCheck(incomingKey);
+      Objects.requireNonNull(incomingKey, "Null Key 시도");
 
       // 나눗셈의 나머지를 반환하는 floorMod
       // hashCode()가 음수를 반환하는 경우가 있어 일반 % 연산자 사용 시 사용불가
@@ -245,61 +277,47 @@ public class _7_1_Chaining_Based_HashMap {
     // load factor 이상 용량 확장 & 재해싱
     @SuppressWarnings("unchecked")
     private void resize() {
+      if (size < capacity * LOAD_FACTOR) {return;}
 
-      if (size >= capacity * LOAD_FACTOR) {
-        capacity *= 2;
+      capacity = Math.multiplyExact(capacity, 2);
 
-        Entry<K, V>[] newBucket = (Entry<K, V>[]) new Entry[capacity];
+      Entry<K, V>[] newBucket = (Entry<K, V>[]) new Entry[capacity];
 
-        for (Entry<K, V> curEntry : bucket) {
+      for (Entry<K, V> curEntry : bucket) {
+        while (curEntry != null) {
+          Entry<K, V> nextEntry = curEntry.next;
 
-          while (curEntry != null) {
-            Entry<K, V> nextEntry = curEntry.next;
+          int newHashedIdx = hash(curEntry.key);
 
-            int newHashedIdx = hash(curEntry.key);
+          //  재배치 head 삽입
+          curEntry.next = newBucket[newHashedIdx];
+          newBucket[newHashedIdx] = curEntry;
 
-            //  재배치 head 삽입
-            curEntry.next = newBucket[newHashedIdx];
-            newBucket[newHashedIdx] = curEntry;
-
-            // 기존 코드, 재배치 tail 삽입(순서 보존)
-            // hashMap 은 순서를 보존하지 않기 때문에 위의 head 삽입 사용
-            // if (newBucket[newHashedIdx] == null) {
-            //   newBucket[newHashedIdx] = curEntry;
-            // } else {
-            //   Entry<K, V> newBucketEntry = newBucket[newHashedIdx];
-            //   while (true) {
-            //     if (newBucketEntry.next == null) {
-            //       newBucketEntry.next = curEntry;
-            //       break;
-            //     } else {
-            //       newBucketEntry = newBucketEntry.next;
-            //     }
-            //   }
-            // }
-            curEntry = nextEntry;
-          }
+          // 기존 코드, 재배치 tail 삽입(순서 보존)
+          // hashMap 은 순서를 보존하지 않기 때문에 위의 head 삽입 사용
+          // if (newBucket[newHashedIdx] == null) {
+          //   newBucket[newHashedIdx] = curEntry;
+          // } else {
+          //   Entry<K, V> newBucketEntry = newBucket[newHashedIdx];
+          //   while (true) {
+          //     if (newBucketEntry.next == null) {
+          //       newBucketEntry.next = curEntry;
+          //       break;
+          //     } else {
+          //       newBucketEntry = newBucketEntry.next;
+          //     }
+          //   }
+          // }
+          curEntry = nextEntry;
         }
-        this.bucket = newBucket;
       }
-    }
-
-    private void incomingKeyCheck(K key) {
-      if (key == null) {
-        throw new NullPointerException("key is null");
-      }
-    }
-
-    private void incomingValueCheck(V value) {
-      if (value == null) {
-        throw new NullPointerException("value is null");
-      }
+      this.bucket = newBucket;
     }
   }
 
   public static void main(String[] args) {
 
-    ChainingBasedHashMap<Integer, String> map = new ChainingBasedHashMap<>(4);
+    _7_1_Chaining_Based_HashMap.ChainingBasedHashMap<Integer, String> map = new _7_1_Chaining_Based_HashMap.ChainingBasedHashMap<>(4);
     map.put(1, "A");
     map.put(5, "B"); // 충돌, 체인 연결
     map.put(9, "C"); // 충돌, 체인 추가 연결

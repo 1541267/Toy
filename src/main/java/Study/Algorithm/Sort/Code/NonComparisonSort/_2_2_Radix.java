@@ -21,7 +21,7 @@ package Study.Algorithm.Sort.Code.NonComparisonSort;
 // -> 조기종료 가능, 작은 bucket은 삽입 정렬로 수정 가능
 // -> prefix 기반 분할(QuickSort 느낌), 재귀 구조, 부분 정렬 -> 불필요한 자릿수 탐색을 줄일 수 있음
 // -> 시간복잡도
-//  - avg = 각 단계에서 n개를 나누고 각 bucket을 재귀적으로 처리(b = 재귀호출 비용), O(n * b)
+//  - avg = 각 단계에서 n개를 나누고 각 bucket을 재귀적으로 처리(b = 재귀호출 비용), O(d * (n + b))
 //  - worst = 재귀가 깊어지면 결국 모든 digit를 다 탐색, O(n * b)
 // -> 공간복잡도
 //  - bucket 배열 & 재귀 stack, O(n + b + d)

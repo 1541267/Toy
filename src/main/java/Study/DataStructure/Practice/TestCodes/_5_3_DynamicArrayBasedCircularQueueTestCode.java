@@ -672,7 +672,7 @@ public class _5_3_DynamicArrayBasedCircularQueueTestCode {
         }
 
         static String recent(List<String> log) {
-          return String.join(", ", log.subList(Math.max(0, log.size() - 8), log.size()));
+          retAurn String.join(", ", log.subList(Math.max(0, log.size() - 8), log.size()));
         }
 
         @SuppressWarnings("all")

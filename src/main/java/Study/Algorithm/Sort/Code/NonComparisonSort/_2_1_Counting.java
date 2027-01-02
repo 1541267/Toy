@@ -33,7 +33,7 @@ public class _2_1_Counting {
     String firstEnd = (System.nanoTime() - start) / 1_000_000.0 + "ms";
 
     start = System.nanoTime();
-    arr2 = countingSort(arr2);
+    arr2 = unStableCountingSort(arr2);
     String secondEnd = (System.nanoTime() - start) / 1_000_000.0 + "ms";
 
     System.out.println("after arr = " + Arrays.toString(arr));

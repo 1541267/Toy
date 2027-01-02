@@ -4,9 +4,9 @@ public class _6_HeapTestCode {
 
   public static void main(String[] args) {
     System.out.println("""
-        static final Class<? extends RuntimeException> NULL_EXCEPTION = IllegalArgumentException.class;
+        static final Class<? extends RuntimeException> NULL_EXCEPTION = NullPointerException.class;
         static final Class<? extends RuntimeException> EMPTY_EXCEPTION = NoSuchElementException.class;
-        static final Class<? extends RuntimeException> TYPE_EXCEPTION = IllegalArgumentException.class;
+        static final Class<? extends RuntimeException> TYPE_EXCEPTION = NullPointerException.class;
 
         static final Heap.HeapType[] TYPES = Heap.HeapType.values();
         static final int[] PROBES = {-1, 0, 5, 50, 95, 1000};
